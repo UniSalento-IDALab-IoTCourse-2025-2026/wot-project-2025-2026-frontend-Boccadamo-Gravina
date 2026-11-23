@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+  <style>
+    .initial-spinner-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background-color: #f5f3ec;
+      /* --color-bg-page */
+      font-family: "Manrope", system-ui, sans-serif;
+      z-index: 9999;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 5px solid #e9f5ef;
+      /* --color-accent-soft */
+      border-top: 5px solid #2d6a4f;
+      /* --color-primary */
+      border-radius: 50%;
+      box-sizing: border-box;
+
+      will-change: transform;
+      backface-visibility: hidden;
+      transform-origin: center;
+
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 20px;
+    }
+
+    .initial-spinner-container p {
+      color: #18261f;
+      /* --color-ink */
+      font-size: 16px;
+      font-weight: 500;
+      margin: 0;
+    }
+
+    @keyframes spin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OneHealth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+</head>
+
+<body class="font-body bg-bg-page text-ink">
+  <div id="root">
+    <div class="initial-spinner-container">
+      <div class="spinner"></div>
+      <p>Caricamento in corso...</p>
+    </div>
+  </div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
+</html>

@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+    /* Colori principali (Verde Salvia / Bosco elegante) */
+    --color-primary: #2d6a4f;
+    --color-secondary: #1b4332;
+    --color-danger: #c94a4a;
+    --color-danger-soft: #eb6c67;
+    --color-warning: #d99b26;
+    --color-warning-soft: #d9b26a
+
+    /* Accenti (Verde Smeraldo morbido per gradienti e focus) */
+    --color-accent: #40916c;
+    --color-accent-strong: #2d6a4f;
+    --color-accent-soft: #e9f5ef;
+
+    /* Testi (Verde bosco scuro) */
+    --color-ink: #18261f;
+    --color-ink-2: #495c52;
+    --color-ink-3: #7e9187;
+
+    /* Bordi e separatori (Sabbia / Salvia chiarissimo) */
+    --color-line: #e2e4dc;
+    --color-line-2: #eceee7;
+
+    /* Superfici e Sfondi (Panna sporco / Lino caldo) */
+    --color-surface: #fdfcf9;
+    --color-bg-page: #f5f3ec;
+    --color-bg-soft: #f9f8f3;
+
+    /* Stati positivi (Verde menta fresca, distinto dall'accento) */
+    --color-success: #2a9d8f;
+    --color-success-soft: #e6f6f4;
+
+    /* Font custom */
+    --font-head: "Space Grotesk", system-ui, sans-serif;
+    --font-body: "Manrope", system-ui, sans-serif;
+
+    /* Border radius custom */
+    --radius-xl2: 16px;
+
+    /* Ombre custom (calibrate sul sottotono caldo/verde scuro) */
+    --shadow-card-sm: 0 1px 2px rgba(24, 38, 31, 0.05);
+    --shadow-card: 0 4px 18px -6px rgba(24, 38, 31, 0.10);
+    --shadow-card-lg: 0 24px 60px -18px rgba(24, 38, 31, 0.22);
+}

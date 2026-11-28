@@ -6,10 +6,10 @@ const AuthContext = createContext(null)
 function parseUser(tokenParsed) {
   if (!tokenParsed) return null
   const roles = tokenParsed.realm_access?.roles ?? []
-  const role = roles.includes('CITIZEN')
-    ? 'CITIZEN'
-    : roles.includes('ADMIN')
+  const role = roles.includes('admin')
     ? 'ADMIN'
+    : roles.includes('citizen')
+    ? 'CITIZEN'
     : null
   return {
     id: tokenParsed.sub,

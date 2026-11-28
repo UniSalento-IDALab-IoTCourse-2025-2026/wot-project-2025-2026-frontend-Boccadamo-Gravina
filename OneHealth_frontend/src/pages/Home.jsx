@@ -1,48 +1,134 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Lock, Radio, Wind } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { loadMockState } from '../mocks/mockDataStore'
+import LecceAirQualityMap from '../components/map/LecceAirQualityMap'
+import HealthRiskMap from '../components/map/HealthRiskMap'
+import StationDetailCard from '../components/home/StationDetailCard'
+import GuidanceCard from '../components/home/GuidanceCard'
+import HealthKpiPanel from '../components/admin/HealthKpiPanel'
 
 export default function Home() {
-  const { isAuthenticated, user, register, logout } = useAuth()
+  const { isAuthenticated, user, login } = useAuth()
+  const [mockState] = useState(() => loadMockState())
+  const [selectedPollutant, setSelectedPollutant] = useState('pm25')
+  const [selectedStationId, setSelectedStationId] = useState(null)
+  const [healthWindow, setHealthWindow] = useState('7d')
 
-  // LANDING PAGE (Utente non autenticato)
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-bg-page font-body">
-        <main className="max-w-7xl mx-auto p-6 sm:p-8">
-          <header className="mb-8">
-            <h1 className="font-head text-ink text-3xl font-semibold tracking-tight">
-              Ciao.
-            </h1>
-          </header>
-        </main>
-      </div>
-    )
-  }
+  const role = isAuthenticated ? user?.role : null
+  const isAdmin = role === 'ADMIN'
+  const isCitizen = role === 'CITIZEN'
+  const canSeeHealthLayer = isAdmin || isCitizen
+  const stations = mockState.stations || []
+  console.debug(role)
+  useEffect(() => {
+    if (!selectedStationId && stations.length > 0) {
+      const firstGeo = stations.find((s) => s.lat != null && s.lon != null)
+      if (firstGeo) setSelectedStationId(firstGeo.device_id)
+    }
+  }, [stations, selectedStationId])
 
-  // DASHBOARD (Con Ruolo)
+  const selectedStation = useMemo(
+    () => stations.find((s) => s.device_id === selectedStationId) || null,
+    [stations, selectedStationId]
+  )
+
   return (
-    <div className="min-h-screen bg-bg-page font-body">
-      <main className="max-w-7xl mx-auto p-6 sm:p-8">
-        <header className="mb-8">
-          <h1 className="font-head text-ink-2 text-2xl sm:text-3xl font-normal tracking-tight">
-            Bentornato, <strong className="font-semibold text-ink">{user.username}</strong>.
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      {/* Hero Contestuale */}
+      <section className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 sm:p-6 shadow-[var(--shadow-card-sm)] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="space-y-1.5 max-w-3xl">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+            Monitoraggio Qualità dell’Aria e Prevenzione Respiratoria
           </h1>
-          <p className="text-ink-3 text-sm sm:text-base pt-1.5">
-            Ecco la tua area personale.
+          <p className="text-sm text-ink-2 leading-relaxed">
+            OneHealth collega le rilevazioni ambientali distribuite sul territorio di Lecce (PM2.5, NO₂, O₃, PAH)
+            all’analisi epidemiologica dei sintomi respiratori, offrendo prevenzione ai cittadini e supporto
+            decisionale agli amministratori.
           </p>
-        </header>
-
-        <div className="bg-surface rounded-xl2 shadow-card border border-line p-6 min-h-[400px]">
-          {/*
-          {user.role === 'CITIZEN' && (
-
-          )}
-
-          {user.role === 'ADMIN' && (
-
-          )}
-          */}
         </div>
-      </main>
+
+        {/* Solo ADMIN vede il conteggio totale dei nodi della rete */}
+        {isAdmin && (
+          <div className="flex items-center gap-3 shrink-0 bg-bg-soft border border-line-2 rounded-2xl px-4 py-3">
+            <Radio size={20} className="text-primary" />
+            <div>
+              <p className="text-xs text-ink-3">Totale nodi rete</p>
+              <p className="text-base font-bold text-ink">
+                {stations.filter((s) => s.status === 'ONLINE').length}{' '}
+                <span className="text-xs font-normal text-ink-2">/ {stations.length} up</span>
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Solo ADMIN: KPI Sanitari Aggregati */}
+      {isAdmin && (
+        <HealthKpiPanel
+          statsByWindow={mockState.healthStatsByWindow}
+          selectedWindow={healthWindow}
+          onChangeWindow={setHealthWindow}
+        />
+      )}
+
+      {/* Griglia Principale */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 space-y-6">
+          {/* Visibile a TUTTI (guest, CITIZEN, ADMIN) */}
+          <LecceAirQualityMap
+            stations={stations}
+            selectedPollutant={selectedPollutant}
+            onSelectPollutant={setSelectedPollutant}
+            selectedStationId={selectedStationId}
+            onSelectStation={(st) => setSelectedStationId(st.device_id)}
+          />
+
+          {/* Visibile a CITIZEN e ADMIN: Mappa Health Risk Score ML */}
+          {canSeeHealthLayer && (
+            <HealthRiskMap
+              stations={stations}
+              selectedStationId={selectedStationId}
+              onSelectStation={(st) => setSelectedStationId(st.device_id)}
+            />
+          )}
+        </div>
+
+        <div className="lg:col-span-4 space-y-5">
+          {/* Dettaglio misurazioni stazione: per tutti (score ML solo ad autenticati) */}
+          <StationDetailCard
+            station={selectedStation}
+            showHealthScore={canSeeHealthLayer}
+            isAdmin={isAdmin}
+          />
+
+          {/* Consigli/Indicazioni: solo CITIZEN (personali) e ADMIN (ente locale) */}
+          {canSeeHealthLayer && (
+            <GuidanceCard stations={stations} role={role} />
+          )}
+
+          {/* Callout discreto per guest */}
+          {!isAuthenticated && (
+            <div className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 shadow-[var(--shadow-card-sm)] space-y-3">
+              <div className="flex items-center gap-2 text-ink">
+                <Lock size={16} className="text-primary" />
+                <h3 className="text-sm font-bold">Funzionalità Riservate</h3>
+              </div>
+              <p className="text-xs text-ink-2 leading-relaxed">
+                Accedi come cittadino di Lecce per visualizzare la mappa dell’<strong>Health Risk Score</strong>,
+                ricevere consigli e contribuire al monitoraggio sanitario giornaliero.
+              </p>
+              <button
+                type="button"
+                onClick={login}
+                className="w-full py-2 px-3 rounded-xl bg-primary text-surface hover:bg-secondary text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Accedi o Registrati
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   )
 }

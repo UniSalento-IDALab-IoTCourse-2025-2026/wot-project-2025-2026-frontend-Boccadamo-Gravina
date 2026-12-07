@@ -90,7 +90,7 @@ export default function LecceAirQualityMap({
           value: Number(this._getMetric(s)),
         }))
 
-        const cellSize = 10
+        const cellSize = 4
         for (let y = 0; y < height; y += cellSize) {
           for (let x = 0; x < width; x += cellSize) {
             const latLng = this._map.containerPointToLatLng([x + cellSize / 2, y + cellSize / 2])
@@ -163,7 +163,7 @@ export default function LecceAirQualityMap({
       })
 
       const tooltipBody = isActive
-        ? `${meta.label}: <strong>${metricVal} ${meta.unit}</strong>`
+        ? `${meta.label}: <strong>${metricVal} ${meta.unit}</strong> (rapporto soglia: <strong>${ratio.toFixed(2)}×</strong>)`
         : hasMetric
           ? `Ultima rilevazione ${meta.label}: <strong>${metricVal} ${meta.unit}</strong> <em>(esclusa da IDW: offline, dato &gt; 3h o sensori incompleti)</em>`
           : 'Esclusa da IDW (offline, dato &gt; 3h o sensori incompleti)'
@@ -188,6 +188,8 @@ export default function LecceAirQualityMap({
     return isStationEligible(s, referenceTs) && getStationMetric(s) != null
   }).length
 
+  const activeMeta = POLLUTANT_META[activePollutant]
+
   return (
     <div className="bg-surface border border-line rounded-[var(--radius-xl2)] shadow-[var(--shadow-card)] overflow-hidden">
       <div className="p-4 border-b border-line-2 flex flex-wrap items-center justify-between gap-3 bg-bg-soft/60">
@@ -198,7 +200,7 @@ export default function LecceAirQualityMap({
             </h2>
           </div>
           <p className="text-xs text-ink-2">
-            Seleziona un inquinante per visualizzare la distribuzione interpolata. Scegli su una stazione per vedere i valori esatti misurati in quel punto.
+            Seleziona un inquinante per visualizzare la distribuzione interpolata. Clicca su una stazione per i dettagli.
           </p>
         </div>
 
@@ -225,24 +227,32 @@ export default function LecceAirQualityMap({
 
       <div ref={containerRef} className="h-[410px] w-full z-0" />
 
-      <div className="px-4 py-3 border-t border-line-2 bg-bg-soft flex flex-wrap items-center justify-between gap-3 text-xs text-ink-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-success inline-block" /> Buona (&lt; 0.65 soglia)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-warning inline-block" /> Moderata (0.65–1.0)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-danger-soft inline-block" /> Elevata (1.0–1.5)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-danger inline-block" /> Critica (&gt; 1.5)
-          </span>
+      <div className="border-t border-line-2 bg-bg-soft divide-y divide-line-2 text-xs text-ink-2">
+        <div className="bg-bg-soft text-xs text-ink-2">
+          <div className="px-4 py-2 font-semibold text-ink">
+            Rapporto concentrazione misurata / soglia di riferimento: (rif. {activeMeta.label}: {activeMeta.whoLimit} {activeMeta.unit})
+          </div>
+
+          <div className="px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-full bg-success inline-block shrink-0" /> Buona (&lt; 0.65×)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-full bg-warning inline-block shrink-0" /> Moderata (0.65×–1.0×)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-full bg-danger-soft inline-block shrink-0" /> Elevata (1.0×–1.5×)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-full bg-danger inline-block shrink-0" /> Critica (&gt; 1.5×)
+            </span>
+          </div>
         </div>
-        <span className="text-ink-3">
-          Stazioni mappate: {mappedCount}
-        </span>
+        
+
+        <div className="px-4 py-2 text-ink-3">
+          Stazioni mappate: <strong className="text-ink-2">{mappedCount}</strong>
+        </div>
       </div>
     </div>
   )

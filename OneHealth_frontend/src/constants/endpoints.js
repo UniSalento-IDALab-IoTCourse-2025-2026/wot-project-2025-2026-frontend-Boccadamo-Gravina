@@ -20,8 +20,9 @@ export const ENDPOINTS = {
     health: `${ANOMALY_DETECTOR_BASE}/health`,
   },
   data: {
-    telemetryLatest: `${DATA_SERVICE_BASE}/telemetry/latest`,
-    telemetryHistory: `${DATA_SERVICE_BASE}/telemetry/history`,
+    telemetryLatest: `${DATA_SERVICE_BASE}/data/measurements/latest`,
+    telemetryHistory: `${DATA_SERVICE_BASE}/data/measurements`,
+    telemetryDeviceLatest: (deviceId) => `${DATA_SERVICE_BASE}/data/measurements/${deviceId}/latest`,
     questionnaireSubmit: `${DATA_SERVICE_BASE}/health-questionnaire`,
     questionnaireStatus: `${DATA_SERVICE_BASE}/health-questionnaire/today`,
     questionnaireStats: `${DATA_SERVICE_BASE}/health-questionnaire/stats`,

@@ -90,7 +90,7 @@ export default function HealthRiskMap({
 
         if (points.length === 0) return
 
-        const cellSize = 10
+        const cellSize = 4
         for (let y = 0; y < height; y += cellSize) {
           for (let x = 0; x < width; x += cellSize) {
             const latLng = this._map.containerPointToLatLng([x + cellSize / 2, y + cellSize / 2])

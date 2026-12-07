@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Lock, Radio } from 'lucide-react'
+import { Lock, Radio, RefreshCw } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { loadMockState } from '../mocks/mockDataStore'
+import { useLatestMeasurements } from '../hooks/useLatestMeasurements'
 import { getReferenceTimestamp, useHealthRisk } from '../hooks/useHealthRisk'
 import LecceAirQualityMap from '../components/map/LecceAirQualityMap'
 import HealthRiskMap from '../components/map/HealthRiskMap'
@@ -20,7 +21,14 @@ export default function Home() {
   const isAdmin = role === 'ADMIN'
   const isCitizen = role === 'CITIZEN'
   const canSeeHealthLayer = isAdmin || isCitizen
-  const stations = mockState.stations || []
+
+  const {
+    stations,
+    loading: measurementsLoading,
+    error: measurementsError,
+    refresh: refreshMeasurements,
+  } = useLatestMeasurements(isAuthenticated)
+
   const referenceTs = useMemo(() => getReferenceTimestamp(stations), [stations])
 
   const {
@@ -54,6 +62,24 @@ export default function Home() {
             all’analisi epidemiologica dei sintomi respiratori, offrendo prevenzione ai cittadini e supporto
             decisionale agli amministratori.
           </p>
+          <div className="pt-1 flex flex-wrap items-center gap-3 text-xs text-ink-2">
+            {measurementsLoading && <span>Aggiornamento misurazioni...</span>}
+            {!measurementsLoading && measurementsError && (
+              <span className="text-danger font-medium">{measurementsError}</span>
+            )}
+            {!measurementsLoading && !measurementsError && (
+              <span className="text-success font-medium">
+                Misurazioni live ({stations.length} nodi)
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={refreshMeasurements}
+              className="inline-flex items-center gap-1 text-primary hover:underline font-medium cursor-pointer"
+            >
+              <RefreshCw size={12} /> Aggiorna
+            </button>
+          </div>
         </div>
 
         {/* Solo ADMIN vede il conteggio totale dei nodi della rete */}

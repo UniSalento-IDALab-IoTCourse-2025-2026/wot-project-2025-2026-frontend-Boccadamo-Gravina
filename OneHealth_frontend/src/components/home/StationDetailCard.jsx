@@ -1,9 +1,73 @@
-import { BrainCircuit, Droplets, Gauge, MapPin, Radio, Thermometer } from 'lucide-react'
+import { BrainCircuit, Clock, Droplets, Gauge, MapPin, Thermometer } from 'lucide-react'
 import { POLLUTANT_META, POLLUTANTS } from '../../mocks/lecceStations'
-import { estimateHealthRiskScore } from '../../mocks/mockDataStore'
 import { classifyRatio, classifyRiskScore, getPollutantRatio } from '../../utils/airQualityScale'
+import { THREE_HOURS_MS } from '../../hooks/useHealthRisk'
 
-export default function StationDetailCard({ station, showHealthScore = false, isAdmin = false }) {
+function formatLastSeen(lastSeen, referenceTs) {
+  if (!lastSeen) {
+    return {
+      formatted: 'Non disponibile',
+      deltaLabel: 'timestamp assente',
+      isStale: true,
+    }
+  }
+
+  const parsedMs = Date.parse(lastSeen)
+  if (!Number.isFinite(parsedMs)) {
+    return {
+      formatted: String(lastSeen),
+      deltaLabel: 'formato non valido',
+      isStale: true,
+    }
+  }
+
+  const formatted = new Intl.DateTimeFormat('it-IT', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).format(new Date(parsedMs))
+
+  if (referenceTs == null) {
+    return {
+      formatted,
+      deltaLabel: 'nessun riferimento attivo',
+      isStale: true,
+    }
+  }
+
+  const diffMs = Math.max(0, referenceTs - parsedMs)
+  const totalMinutes = Math.floor(diffMs / 60000)
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+
+  let deltaLabel
+  if (diffMs === 0) {
+    deltaLabel = 'rilevazione più recente'
+  } else if (hours === 0) {
+    deltaLabel = `-${minutes} min rispetto alla più recente`
+  } else {
+    deltaLabel = `-${hours}h ${minutes}m rispetto alla più recente`
+  }
+
+  return {
+    formatted,
+    deltaLabel,
+    isStale: diffMs > THREE_HOURS_MS,
+  }
+}
+
+export default function StationDetailCard({
+  station,
+  referenceTs = null,
+  showHealthScore = false,
+  riskEntry = null,
+  riskLoading = false,
+  riskError = null,
+  isAdmin = false,
+}) {
   if (!station) {
     return (
       <div className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 shadow-[var(--shadow-card-sm)]">
@@ -15,8 +79,11 @@ export default function StationDetailCard({ station, showHealthScore = false, is
     )
   }
 
-  const riskScore = showHealthScore ? estimateHealthRiskScore(station.sensors) : null
-  const riskBadge = showHealthScore ? classifyRiskScore(riskScore) : null
+  const hasValidScore = showHealthScore && riskEntry?.score != null && Number.isFinite(Number(riskEntry.score))
+  const riskScore = hasValidScore ? Number(riskEntry.score) : null
+  const riskBadge = hasValidScore ? classifyRiskScore(riskScore) : null
+  const dalysEntries = Object.entries(riskEntry?.dalys || {}).filter(([, val]) => val != null)
+  const lastSeenInfo = isAdmin ? formatLastSeen(station.last_seen, referenceTs) : null
 
   return (
     <div className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 shadow-[var(--shadow-card)] space-y-4">
@@ -29,18 +96,80 @@ export default function StationDetailCard({ station, showHealthScore = false, is
         </div>
       </div>
 
-      {showHealthScore && (
-        <div className="p-3 rounded-xl bg-accent-soft/60 border border-accent/25 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <BrainCircuit size={16} className="text-primary" />
-            <div>
-              <p className="text-[11px] font-semibold text-ink-2">Health Risk Score</p>
-              <p className="text-base font-bold text-ink">{riskScore} / 100</p>
-            </div>
+      {isAdmin && lastSeenInfo && (
+        <div
+          className={`p-3 rounded-xl border text-xs space-y-1 ${
+            lastSeenInfo.isStale || station.status === 'OFFLINE'
+              ? 'bg-warning-soft/20 border-warning/40 text-ink'
+              : 'bg-bg-soft border-line-2 text-ink-2'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+              <Clock size={14} className="text-primary shrink-0" />
+              Ultima misurazione
+            </span>
+            <span
+              className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                lastSeenInfo.isStale || station.status === 'OFFLINE'
+                  ? 'bg-warning-soft/30 text-ink border-warning/50'
+                  : 'bg-success-soft text-success border-success/25'
+              }`}
+            >
+              {lastSeenInfo.deltaLabel}
+            </span>
           </div>
-          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${riskBadge.badgeClass}`}>
-            {riskBadge.label}
-          </span>
+          <p className="text-[11px] text-ink-2">{lastSeenInfo.formatted}</p>
+          {(lastSeenInfo.isStale || station.status === 'OFFLINE') && (
+            <p className="text-[11px] font-medium text-ink">
+              Stazione non idonea al calcolo della mappa (scarto oltre 3h dalla misura più recente o nodo offline).
+            </p>
+          )}
+        </div>
+      )}
+
+      {showHealthScore && (
+        <div className="p-3 rounded-xl bg-accent-soft/60 border border-accent/25 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <BrainCircuit size={16} className="text-primary" />
+              <div>
+                <p className="text-[11px] font-semibold text-ink-2">Health Risk Score</p>
+                {riskLoading ? (
+                  <p className="text-xs font-medium text-ink-2">Calcolo in corso...</p>
+                ) : hasValidScore ? (
+                  <p className="text-base font-bold text-ink">{riskScore} / 100</p>
+                ) : (
+                  <p className="text-xs font-medium text-ink-2">
+                    {riskError ? 'Servizio ML non disponibile' : 'Dato non idoneo / non aggiornato'}
+                  </p>
+                )}
+              </div>
+            </div>
+            {riskBadge && (
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${riskBadge.badgeClass}`}>
+                {riskBadge.label}
+              </span>
+            )}
+          </div>
+
+          {dalysEntries.length > 0 && isAdmin && (
+            <div className="pt-2 border-t border-accent/20 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-2">
+              {dalysEntries.map(([key, val]) => {
+                const label = POLLUTANT_META[key]?.label ?? key.toUpperCase()
+                const pct =
+                  riskEntry.totalDaly > 0
+                    ? Math.round((Number(val) / Number(riskEntry.totalDaly)) * 100)
+                    : null
+                return (
+                  <span key={key}>
+                    <strong className="text-ink">{label}:</strong> {Number(val).toFixed(3)}
+                    {pct != null ? ` (${pct}%)` : ''}
+                  </span>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -86,7 +215,7 @@ export default function StationDetailCard({ station, showHealthScore = false, is
           <MapPin size={14} className="text-ink-3" />
           {station.lat?.toFixed(4)}, {station.lon?.toFixed(4)}
         </span>
-        { isAdmin && (
+        {isAdmin && (
           <span className="inline-flex items-center gap-1">
             <Gauge size={14} className="text-ink-3" />
             EWMA: {station.ewma_state}

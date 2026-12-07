@@ -1,21 +1,30 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { BrainCircuit } from 'lucide-react'
-import { estimateHealthRiskScore } from '../../mocks/mockDataStore'
 import { classifyRiskScore } from '../../utils/airQualityScale'
 import { interpolateIdwAtPoint } from '../../hooks/useIdwInterpolation'
+import { getReferenceTimestamp, isStationEligible } from '../../hooks/useHealthRisk'
 
 const LECCE_CENTER = [40.3535, 18.174]
 
 export default function HealthRiskMap({
   stations,
+  scoresByStation = {},
+  loading = false,
+  error = null,
   selectedStationId,
   onSelectStation,
+  isAdmin = false,
 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const canvasLayerRef = useRef(null)
   const markersLayerRef = useRef(null)
+  const scoresRef = useRef(scoresByStation)
+
+  useEffect(() => {
+    scoresRef.current = scoresByStation
+  }, [scoresByStation])
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -62,12 +71,21 @@ export default function HealthRiskMap({
         const height = this._canvas.height
         ctx.clearRect(0, 0, width, height)
 
-        const points = (this._stations || [])
-          .filter((s) => s.lat != null && s.lon != null && s.sensors)
+        const list = Array.isArray(this._stations) ? this._stations : []
+        const referenceTs = getReferenceTimestamp(list)
+        const currentScores = scoresRef.current || {}
+
+        const points = list
+          .filter(
+            (s) =>
+              isStationEligible(s, referenceTs) &&
+              currentScores[s.device_id]?.score != null &&
+              Number.isFinite(Number(currentScores[s.device_id].score))
+          )
           .map((s) => ({
             lat: s.lat,
             lon: s.lon,
-            value: estimateHealthRiskScore(s.sensors),
+            value: Number(currentScores[s.device_id].score),
           }))
 
         if (points.length === 0) return
@@ -111,31 +129,51 @@ export default function HealthRiskMap({
     if (!markersLayerRef.current || !mapRef.current) return
     markersLayerRef.current.clearLayers()
 
-    ;(stations || [])
-      .filter((s) => s.lat != null && s.lon != null && s.sensors)
-      .forEach((station) => {
-        const score = estimateHealthRiskScore(station.sensors)
-        const info = classifyRiskScore(score)
-        const isSelected = station.device_id === selectedStationId
+    const list = Array.isArray(stations) ? stations : []
+    const referenceTs = getReferenceTimestamp(list)
 
-        const marker = L.circleMarker([station.lat, station.lon], {
-          radius: isSelected ? 11 : 8,
-          fillColor: info.hex,
-          color: isSelected ? '#18261f' : '#fdfcf9',
-          weight: isSelected ? 3 : 2,
-          opacity: 1,
-          fillOpacity: 0.95,
-        })
+    const visibleStations = list.filter((s) => {
+      if (s.lat == null || s.lon == null || !s.sensors) return false
+      const eligible = isStationEligible(s, referenceTs)
+      const hasScore =
+        scoresByStation[s.device_id]?.score != null &&
+        Number.isFinite(Number(scoresByStation[s.device_id].score))
 
-        marker.bindTooltip(
-          `<strong>${station.name}</strong><br/>Health Risk Score: <strong>${score}/100</strong> (${info.label})`,
-          { direction: 'top' }
-        )
+      if (isAdmin) return true
+      return eligible && hasScore
+    })
 
-        marker.on('click', () => onSelectStation?.(station))
-        marker.addTo(markersLayerRef.current)
+    visibleStations.forEach((station) => {
+      const eligible = isStationEligible(station, referenceTs)
+      const entry = scoresByStation[station.device_id]
+      const hasScore = entry?.score != null && Number.isFinite(Number(entry.score))
+      const score = hasScore ? Number(entry.score) : null
+      const info = score != null ? classifyRiskScore(score) : classifyRiskScore(0)
+      const isSelected = station.device_id === selectedStationId
+      const isActive = eligible && hasScore
+
+      const marker = L.circleMarker([station.lat, station.lon], {
+        radius: isSelected ? 11 : 8,
+        fillColor: isActive ? info.hex : '#8d99ae',
+        color: isSelected ? '#18261f' : '#fdfcf9',
+        weight: isSelected ? 3 : 2,
+        opacity: 1,
+        fillOpacity: isActive ? 0.95 : 0.55,
       })
-  }, [stations, selectedStationId])
+
+      const tooltipBody = isActive
+        ? `Health Risk Score: <strong>${score}/100</strong> (${info.label})`
+        : 'Esclusa da mappa IDW (stazione offline, dato &gt; 3h o sensori incompleti)'
+
+      marker.bindTooltip(
+        `<strong>${station.name}</strong><br/>${tooltipBody}`,
+        { direction: 'top' }
+      )
+
+      marker.on('click', () => onSelectStation?.(station))
+      marker.addTo(markersLayerRef.current)
+    })
+  }, [stations, scoresByStation, selectedStationId, isAdmin])
 
   return (
     <div className="bg-surface border border-line rounded-[var(--radius-xl2)] shadow-[var(--shadow-card)] overflow-hidden">
@@ -151,6 +189,12 @@ export default function HealthRiskMap({
             Inferenza puntuale per stazione (0–100) seguita da interpolazione spaziale
           </p>
         </div>
+        {loading && (
+          <span className="text-xs font-medium text-ink-2">Calcolo ML in corso...</span>
+        )}
+        {!loading && error && (
+          <span className="text-xs font-medium text-danger">{error}</span>
+        )}
       </div>
 
       <div ref={containerRef} className="h-[340px] w-full z-0" />

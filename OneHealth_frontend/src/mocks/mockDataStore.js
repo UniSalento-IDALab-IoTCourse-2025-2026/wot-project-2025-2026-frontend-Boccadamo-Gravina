@@ -2,15 +2,15 @@ import { INITIAL_STATIONS } from './lecceStations'
 
 const STORAGE_KEY = 'onehealth_mock_state_v1'
 
-export function estimateHealthRiskScore(sensors) {
-  if (!sensors) return 0
-  const pm25Term = Math.max(0, sensors.pm25 / 15) * 28
-  const no2Term = Math.max(0, sensors.no2 / 25) * 26
-  const o3Term = Math.max(0, sensors.o3 / 100) * 18
-  const pahTerm = Math.max(0, sensors.pah / 1.0) * 28
-  const raw = pm25Term + no2Term + o3Term + pahTerm
-  return Math.min(100, Math.round(raw * 10) / 10)
-}
+// export function estimateHealthRiskScore(sensors) {
+//   if (!sensors) return 0
+//   const pm25Term = Math.max(0, sensors.pm25 / 15) * 28
+//   const no2Term = Math.max(0, sensors.no2 / 25) * 26
+//   const o3Term = Math.max(0, sensors.o3 / 100) * 18
+//   const pahTerm = Math.max(0, sensors.pah / 1.0) * 28
+//   const raw = pm25Term + no2Term + o3Term + pahTerm
+//   return Math.min(100, Math.round(raw * 10) / 10)
+// }
 
 function buildDefaultState() {
   return {

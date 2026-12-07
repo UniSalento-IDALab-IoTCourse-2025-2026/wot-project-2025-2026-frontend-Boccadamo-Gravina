@@ -4,6 +4,7 @@ import L from 'leaflet'
 import { POLLUTANT_META, POLLUTANTS } from '../../mocks/lecceStations'
 import { classifyRatio, getPollutantRatio } from '../../utils/airQualityScale'
 import { interpolateIdwAtPoint } from '../../hooks/useIdwInterpolation'
+import { getReferenceTimestamp, isStationEligible } from '../../hooks/useHealthRisk'
 
 const LECCE_CENTER = [40.3535, 18.174]
 
@@ -19,6 +20,7 @@ export default function LecceAirQualityMap({
   onSelectPollutant,
   selectedStationId,
   onSelectStation,
+  isAdmin = false,
 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
@@ -74,15 +76,18 @@ export default function LecceAirQualityMap({
         const height = this._canvas.height
         ctx.clearRect(0, 0, width, height)
 
-        const geoStations = (this._stations || []).filter(
-          (s) => s.lat != null && s.lon != null && this._getMetric(s) != null
-        )
-        if (geoStations.length === 0) return
+        const list = Array.isArray(this._stations) ? this._stations : []
+        const referenceTs = getReferenceTimestamp(list)
 
-        const points = geoStations.map((s) => ({
+        const eligibleStations = list.filter(
+          (s) => isStationEligible(s, referenceTs) && this._getMetric(s) != null
+        )
+        if (eligibleStations.length === 0) return
+
+        const points = eligibleStations.map((s) => ({
           lat: s.lat,
           lon: s.lon,
-          value: this._getMetric(s),
+          value: Number(this._getMetric(s)),
         }))
 
         const cellSize = 10
@@ -129,26 +134,42 @@ export default function LecceAirQualityMap({
     if (!markersLayerRef.current || !mapRef.current) return
     markersLayerRef.current.clearLayers()
 
-    const geoStations = (stations || []).filter((s) => s.lat != null && s.lon != null)
+    const list = Array.isArray(stations) ? stations : []
+    const referenceTs = getReferenceTimestamp(list)
 
-    geoStations.forEach((station) => {
+    const visibleStations = list.filter((s) => {
+      if (s.lat == null || s.lon == null) return false
+      if (isAdmin) return true
+      return isStationEligible(s, referenceTs) && getStationMetric(s) != null
+    })
+
+    visibleStations.forEach((station) => {
+      const eligible = isStationEligible(station, referenceTs)
       const metricVal = getStationMetric(station)
-      const ratio = getPollutantRatio(activePollutant, metricVal)
+      const hasMetric = metricVal != null && Number.isFinite(Number(metricVal))
+      const isActive = eligible && hasMetric
+      const ratio = hasMetric ? getPollutantRatio(activePollutant, metricVal) : 0
       const statusInfo = classifyRatio(ratio)
       const isSelected = station.device_id === selectedStationId
       const meta = POLLUTANT_META[activePollutant]
 
       const marker = L.circleMarker([station.lat, station.lon], {
         radius: isSelected ? 11 : 8,
-        fillColor: statusInfo.hex,
+        fillColor: isActive ? statusInfo.hex : '#8d99ae',
         color: isSelected ? '#18261f' : '#fdfcf9',
         weight: isSelected ? 3 : 2,
         opacity: 1,
-        fillOpacity: station.status === 'ONLINE' ? 0.95 : 0.55,
+        fillOpacity: isActive ? 0.95 : 0.55,
       })
 
+      const tooltipBody = isActive
+        ? `${meta.label}: <strong>${metricVal} ${meta.unit}</strong>`
+        : hasMetric
+          ? `Ultima rilevazione ${meta.label}: <strong>${metricVal} ${meta.unit}</strong> <em>(esclusa da IDW: offline, dato &gt; 3h o sensori incompleti)</em>`
+          : 'Esclusa da IDW (offline, dato &gt; 3h o sensori incompleti)'
+
       marker.bindTooltip(
-        `<strong>${station.name}</strong><br/>${meta.label}: <strong>${metricVal} ${meta.unit}</strong>`,
+        `<strong>${station.name}</strong><br/>${tooltipBody}`,
         { direction: 'top' }
       )
 
@@ -158,14 +179,20 @@ export default function LecceAirQualityMap({
 
       marker.addTo(markersLayerRef.current)
     })
-  }, [stations, activePollutant, selectedStationId])
+  }, [stations, activePollutant, selectedStationId, isAdmin])
+
+  const mappedCount = (Array.isArray(stations) ? stations : []).filter((s) => {
+    if (s.lat == null || s.lon == null) return false
+    if (isAdmin) return true
+    const referenceTs = getReferenceTimestamp(stations)
+    return isStationEligible(s, referenceTs) && getStationMetric(s) != null
+  }).length
 
   return (
     <div className="bg-surface border border-line rounded-[var(--radius-xl2)] shadow-[var(--shadow-card)] overflow-hidden">
       <div className="p-4 border-b border-line-2 flex flex-wrap items-center justify-between gap-3 bg-bg-soft/60">
         <div>
           <div className="flex items-center gap-2">
-            <Map size={17} className="text-primary" />
             <h2 className="text-base font-bold text-ink">
               Mappa Inquinanti Urbani
             </h2>
@@ -214,7 +241,7 @@ export default function LecceAirQualityMap({
           </span>
         </div>
         <span className="text-ink-3">
-          Stazioni mappate: {stations.filter((s) => s.lat != null && s.lon != null).length}
+          Stazioni mappate: {mappedCount}
         </span>
       </div>
     </div>

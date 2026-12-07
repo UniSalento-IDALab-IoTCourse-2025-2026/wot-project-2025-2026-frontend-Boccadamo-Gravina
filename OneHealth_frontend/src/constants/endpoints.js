@@ -28,7 +28,7 @@ export const ENDPOINTS = {
     health: `${DATA_SERVICE_BASE}/health`,
   },
   ml: {
-    healthRiskBatch: `${ML_INFERENCE_BASE}/predict/health-risk`,
+    healthRiskBatch: `${ML_INFERENCE_BASE}/inference/dalys`,
     health: `${ML_INFERENCE_BASE}/health`,
   },
   notifications: {

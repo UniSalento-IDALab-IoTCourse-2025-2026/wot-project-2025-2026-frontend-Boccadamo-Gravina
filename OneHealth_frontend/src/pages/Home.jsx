@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Lock, Radio, Wind } from 'lucide-react'
+import { Lock, Radio } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { loadMockState } from '../mocks/mockDataStore'
+import { getReferenceTimestamp, useHealthRisk } from '../hooks/useHealthRisk'
 import LecceAirQualityMap from '../components/map/LecceAirQualityMap'
 import HealthRiskMap from '../components/map/HealthRiskMap'
 import StationDetailCard from '../components/home/StationDetailCard'
@@ -20,7 +21,14 @@ export default function Home() {
   const isCitizen = role === 'CITIZEN'
   const canSeeHealthLayer = isAdmin || isCitizen
   const stations = mockState.stations || []
-  console.debug(role)
+  const referenceTs = useMemo(() => getReferenceTimestamp(stations), [stations])
+
+  const {
+    scoresByStation,
+    loading: riskLoading,
+    error: riskError,
+  } = useHealthRisk(stations, canSeeHealthLayer)
+
   useEffect(() => {
     if (!selectedStationId && stations.length > 0) {
       const firstGeo = stations.find((s) => s.lat != null && s.lon != null)
@@ -82,14 +90,19 @@ export default function Home() {
             onSelectPollutant={setSelectedPollutant}
             selectedStationId={selectedStationId}
             onSelectStation={(st) => setSelectedStationId(st.device_id)}
+            isAdmin={isAdmin}
           />
 
           {/* Visibile a CITIZEN e ADMIN: Mappa Health Risk Score ML */}
           {canSeeHealthLayer && (
             <HealthRiskMap
               stations={stations}
+              scoresByStation={scoresByStation}
+              loading={riskLoading}
+              error={riskError}
               selectedStationId={selectedStationId}
               onSelectStation={(st) => setSelectedStationId(st.device_id)}
+              isAdmin={isAdmin}
             />
           )}
         </div>
@@ -98,7 +111,11 @@ export default function Home() {
           {/* Dettaglio misurazioni stazione: per tutti (score ML solo ad autenticati) */}
           <StationDetailCard
             station={selectedStation}
+            referenceTs={referenceTs}
             showHealthScore={canSeeHealthLayer}
+            riskEntry={selectedStation ? scoresByStation?.[selectedStation.device_id] : null}
+            riskLoading={riskLoading}
+            riskError={riskError}
             isAdmin={isAdmin}
           />
 

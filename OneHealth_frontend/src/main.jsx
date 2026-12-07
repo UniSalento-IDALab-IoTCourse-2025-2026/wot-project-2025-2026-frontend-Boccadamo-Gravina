@@ -36,7 +36,7 @@ async function startApplication() {
 
   } catch (error) {
     console.error('Impossibile caricare config.json, uso il fallback di Vite:', error)
-    // Fallback per lo sviluppo locale classico se non usi il config.json
+    // Fallback per lo sviluppo locale classico se non usiamo il config.json
     window._env_ = import.meta.env;
 
   }

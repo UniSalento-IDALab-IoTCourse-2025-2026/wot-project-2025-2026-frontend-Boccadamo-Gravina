@@ -23,9 +23,6 @@ export function isStationEligible(
   if (!station || station.lat == null || station.lon == null || !station.sensors) {
     return false
   }
-  if (station.status === 'OFFLINE') {
-    return false
-  }
 
   const hasAllPollutants = POLLUTANTS.every((key) =>
     Number.isFinite(Number(station.sensors?.[key]))

@@ -11,6 +11,7 @@ export const ENDPOINTS = {
   sensors: {
     list: `${SENSOR_STATUS_BASE}/sensors/status`,
     // byId: (deviceId) => `${SENSOR_STATUS_BASE}/sensors/${deviceId}/status`,
+    labels: `${SENSOR_STATUS_BASE}/sensors/labels`,
     location: (deviceId) => `${SENSOR_STATUS_BASE}/sensors/${deviceId}/location`,
     health: `${SENSOR_STATUS_BASE}/health`,
   },

@@ -5,30 +5,85 @@ import {
   buildCitizenGuidance,
   classifyRatio,
   getDominantPollutant,
+  getStationDisplayName,
 } from '../../utils/airQualityScale'
+import { getReferenceTimestamp, isStationEligible } from '../../hooks/useHealthRisk'
 import { ROUTES } from '../../constants/routes'
 
 export default function GuidanceCard({ stations, role }) {
   if (role !== 'CITIZEN' && role !== 'ADMIN') return null
 
-  const activeStations = (stations || []).filter((s) => s.status === 'ONLINE' && s.sensors)
+  const list = Array.isArray(stations) ? stations : []
+  const referenceTs = getReferenceTimestamp(list)
+  const eligibleStations = list.filter((s) => isStationEligible(s, referenceTs))
+
+  if (eligibleStations.length === 0) {
+    return (
+      <div className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 shadow-[var(--shadow-card-sm)] space-y-2">
+        <div className="flex items-center gap-2">
+          {role === 'ADMIN' ? (
+            <Building2 size={18} className="text-primary" />
+          ) : (
+            <ShieldCheck size={18} className="text-primary" />
+          )}
+          <h3 className="text-base font-bold text-ink">
+            {role === 'ADMIN' ? 'Indicazioni Operative Ente' : 'Consigli per la Salute'}
+          </h3>
+        </div>
+        <p className="text-xs text-ink-2 leading-relaxed">
+          Nessuna postazione idonea e aggiornata disponibile al momento per elaborare indicazioni affidabili.
+        </p>
+      </div>
+    )
+  }
 
   let maxRatio = 0
   let dominantKey = 'pm25'
+  const elevatedStations = []
+  const goodStations = []
 
-  for (const st of activeStations) {
+  for (const st of eligibleStations) {
     const dom = getDominantPollutant(st.sensors)
     if (dom.ratio > maxRatio) {
       maxRatio = dom.ratio
       dominantKey = dom.key
     }
+
+    const displayName = getStationDisplayName(st)
+    if (dom.ratio > 1.0) {
+      elevatedStations.push({
+        displayName,
+        ratio: dom.ratio,
+        dominantKey: dom.key,
+      })
+    } else if (dom.ratio < 0.65) {
+      goodStations.push({
+        displayName,
+        ratio: dom.ratio,
+        dominantKey: dom.key,
+      })
+    }
   }
+
+  elevatedStations.sort((a, b) => b.ratio - a.ratio)
+  goodStations.sort((a, b) => a.ratio - b.ratio)
+
+  const totalCount = eligibleStations.length
+  const isLocalized =
+    elevatedStations.length > 0 && elevatedStations.length < totalCount
 
   const levelInfo = classifyRatio(maxRatio)
   const isAdmin = role === 'ADMIN'
+  const context = {
+    totalCount,
+    elevatedStations,
+    goodStations,
+    isLocalized,
+  }
+
   const content = isAdmin
-    ? buildAdminAdvisory(levelInfo.level, dominantKey)
-    : buildCitizenGuidance(levelInfo.level, dominantKey)
+    ? buildAdminAdvisory(levelInfo.level, dominantKey, context)
+    : buildCitizenGuidance(levelInfo.level, dominantKey, context)
 
   return (
     <div className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 shadow-[var(--shadow-card-sm)] space-y-3.5">
@@ -43,9 +98,16 @@ export default function GuidanceCard({ stations, role }) {
             {isAdmin ? 'Indicazioni Operative Ente' : 'Consigli per la Salute'}
           </h3>
         </div>
-        <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${levelInfo.badgeClass}`}>
-          {levelInfo.label}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {isLocalized && (
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-bg-soft text-ink-2 border border-line-2">
+              Localizzata
+            </span>
+          )}
+          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${levelInfo.badgeClass}`}>
+            {levelInfo.label}
+          </span>
+        </div>
       </div>
 
       <p className="text-sm font-semibold text-ink">{content.headline}</p>

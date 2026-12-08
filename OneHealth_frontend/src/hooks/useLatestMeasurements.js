@@ -16,7 +16,7 @@ function extractMeasurementsList(data) {
   return []
 }
 
-function mergeStations(measurementsList, sensorsList = [], ewmaDevices = {}) {
+function mergeStations(measurementsList, labelsMap = {}, sensorsList = [], ewmaDevices = {}) {
   const sensorById = new Map(
     (Array.isArray(sensorsList) ? sensorsList : []).map((s) => [s.device_id, s])
   )
@@ -46,9 +46,18 @@ function mergeStations(measurementsList, sensorsList = [], ewmaDevices = {}) {
               humidity: item.humidity ?? null,
             }
 
+      const resolvedLabel =
+        meta.label ||
+        labelsMap?.[deviceId] ||
+        item.label ||
+        meta.station_name ||
+        item.name ||
+        deviceId
+
       return {
         device_id: deviceId,
-        name: meta.label || meta.station_name || item.label || item.name || deviceId,
+        label: resolvedLabel,
+        name: resolvedLabel,
         lat,
         lon,
         status,
@@ -72,12 +81,12 @@ export function useLatestMeasurements(isAuthenticated = false) {
     setError(null)
 
     try {
-      const measConfig = isAuthenticated
-        ? {}
-        : { skipAuth: true, skipAuthRedirect: true }
+      const publicConfig = { skipAuth: true, skipAuthRedirect: true }
+      const measConfig = isAuthenticated ? {} : publicConfig
 
-      const [measRes, sensorsRes, ewmaRes] = await Promise.all([
+      const [measRes, labelsRes, sensorsRes, ewmaRes] = await Promise.all([
         axiosInstance.get(ENDPOINTS.data.telemetryLatest, measConfig),
+        axiosInstance.get(ENDPOINTS.sensors.labels, publicConfig).catch(() => ({ data: { labels: {} } })),
         isAuthenticated
           ? axiosInstance.get(ENDPOINTS.sensors.list).catch(() => ({ data: { sensors: [] } }))
           : Promise.resolve({ data: { sensors: [] } }),
@@ -87,10 +96,14 @@ export function useLatestMeasurements(isAuthenticated = false) {
       ])
 
       const rawMeasurements = extractMeasurementsList(measRes?.data)
+      const labelsMap =
+        labelsRes?.data?.labels && typeof labelsRes.data.labels === 'object'
+          ? labelsRes.data.labels
+          : {}
       const sensorsList = Array.isArray(sensorsRes?.data?.sensors) ? sensorsRes.data.sensors : []
       const ewmaDevices = ewmaRes?.data?.devices || {}
 
-      setStations(mergeStations(rawMeasurements, sensorsList, ewmaDevices))
+      setStations(mergeStations(rawMeasurements, labelsMap, sensorsList, ewmaDevices))
     } catch (err) {
       const msg =
         err?.response?.data?.detail ||

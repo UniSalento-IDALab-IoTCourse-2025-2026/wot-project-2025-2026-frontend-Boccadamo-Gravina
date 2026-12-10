@@ -8,8 +8,8 @@ const DEFAULT_DALY_CAP = 2500
 
 export function getReferenceTimestamp(stations) {
   const timestamps = (Array.isArray(stations) ? stations : [])
-    .filter((s) => s.lat != null && s.lon != null && s.status !== 'OFFLINE')
-    .map((s) => Date.parse(s.last_seen))
+    .filter((s) => s.lat != null && s.lon != null)
+    .map((s) => Date.parse(s.sensors.time))
     .filter((ts) => Number.isFinite(ts))
 
   return timestamps.length > 0 ? Math.max(...timestamps) : null

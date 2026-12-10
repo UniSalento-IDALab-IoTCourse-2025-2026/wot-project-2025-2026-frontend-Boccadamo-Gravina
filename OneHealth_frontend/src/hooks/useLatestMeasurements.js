@@ -44,6 +44,7 @@ function mergeStations(measurementsList, labelsMap = {}, sensorsList = [], ewmaD
               pah: item.pah ?? null,
               temperature: item.temperature ?? null,
               humidity: item.humidity ?? null,
+              time: item.time ?? null,
             }
 
       const resolvedLabel =

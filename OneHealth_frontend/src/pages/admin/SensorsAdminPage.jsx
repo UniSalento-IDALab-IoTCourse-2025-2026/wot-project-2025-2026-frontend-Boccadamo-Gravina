@@ -8,85 +8,6 @@ import SensorCoordinatesModal from '../../components/admin/sensors/SensorCoordin
 import ConfirmResetEwmaModal from '../../components/admin/sensors/ConfirmResetEwmaModal'
 import SensorHardwareHealthCell from '../../components/admin/sensors/SensorHardwareHealthCell'
 
-// const MOCK_DEVICES = [
-//   {
-//     device_id: 'SMARTBOX-LE-01',
-//     station_name: 'Piazza Sant’Oronzo',
-//     status: 'ONLINE',
-//     lat: 40.3529,
-//     lon: 18.1723,
-//     battery_level: 94,
-//     firmware_version: '1.4.2',
-//     last_seen: '2 min fa',
-//     ewma: { phase: 'ACTIVE', samples_seen: 48, warmup_target: 15, last_reset_at: null, active_anomalies_count: 1 },
-//   },
-//   {
-//     device_id: 'SMARTBOX-LE-02',
-//     station_name: 'Porta Napoli',
-//     status: 'ONLINE',
-//     lat: 40.3584,
-//     lon: 18.1695,
-//     battery_level: 81,
-//     firmware_version: '1.4.2',
-//     last_seen: '1 min fa',
-//     ewma: { phase: 'ACTIVE', samples_seen: 32, warmup_target: 15, last_reset_at: null, active_anomalies_count: 0 },
-//   },
-//   {
-//     device_id: 'SMARTBOX-LE-03',
-//     station_name: 'Viale Università / Ecotekne',
-//     status: 'ONLINE',
-//     lat: 40.3338,
-//     lon: 18.1514,
-//     battery_level: 68,
-//     firmware_version: '1.4.1',
-//     last_seen: '4 min fa',
-//     ewma: { phase: 'WARMUP', samples_seen: 6, warmup_target: 15, last_reset_at: 'Oggi, 11:30', active_anomalies_count: 0 },
-//   },
-//   {
-//     device_id: 'SMARTBOX-LE-04',
-//     station_name: 'Tangenziale Ovest - Zona Industriale',
-//     status: 'OFFLINE',
-//     lat: 40.3672,
-//     lon: 18.1389,
-//     battery_level: 12,
-//     firmware_version: '1.4.0',
-//     last_seen: '38 min fa (LWT)',
-//     ewma: { phase: 'ACTIVE', samples_seen: 120, warmup_target: 15, last_reset_at: null, active_anomalies_count: 2 },
-//   },
-//   {
-//     device_id: 'SMARTBOX-LE-05',
-//     station_name: 'Nodo non assegnato',
-//     status: 'ONLINE',
-//     lat: null,
-//     lon: null,
-//     battery_level: 100,
-//     firmware_version: '1.4.2',
-//     last_seen: 'Appena connesso',
-//     ewma: { phase: 'WARMUP', samples_seen: 3, warmup_target: 15, last_reset_at: null, active_anomalies_count: 0 },
-//   },
-// ]
-
-// function normalizeDevices(mockState) {
-//   const raw = Array.isArray(mockState?.stations) && mockState.stations.length > 0
-//     ? mockState.stations
-//     : MOCK_DEVICES
-
-//   return raw.map((st, idx) => {
-//     const fb = MOCK_DEVICES[idx % MOCK_DEVICES.length]
-//     return {
-//       device_id: st.device_id || `SMARTBOX-LE-0${idx + 1}`,
-//       station_name: st.station_name || st.name || 'Dispositivo IoT',
-//       status: st.status === 'OFFLINE' || st.status === 'DOWN' ? 'OFFLINE' : 'ONLINE',
-//       lat: typeof st.lat === 'number' ? st.lat : st.lat ?? null,
-//       lon: typeof st.lon === 'number' ? st.lon : st.lon ?? null,
-//       battery_level: st.battery_level ?? fb.battery_level,
-//       firmware_version: st.firmware_version ?? fb.firmware_version,
-//       last_seen: st.last_seen ?? fb.last_seen,
-//       ewma: st.ewma ?? { ...fb.ewma },
-//     }
-//   })
-// }
-
 export default function SensorsAdminPage() {
   const { notify } = useNotification()
   const {
@@ -137,13 +58,15 @@ export default function SensorsAdminPage() {
     if (!coordDevice) return
     const res = await saveSensorLocation(coordDevice.device_id, { lat, lon, station_name })
     if (res.ok) {
-      notify(
-        `Coordinate salvate per ${coordDevice.device_id} (${lat.toFixed(4)}, ${lon.toFixed(4)}).`,
-        'success'
-      )
+      const coordsLabel =
+        lat != null && lon != null
+          ? ` (${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)})`
+          : ''
+      notify(`Configurazione salvata per ${coordDevice.device_id} ${coordsLabel}.`, 'success')
       setCoordDevice(null)
+      await fetchSensors()
     } else {
-      notify(res.error, 'error')
+      notify(res.error || 'Errore durante il salvataggio.', 'error')
     }
   }
 

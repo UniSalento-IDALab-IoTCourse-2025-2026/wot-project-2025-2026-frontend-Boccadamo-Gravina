@@ -23,7 +23,7 @@ export const ENDPOINTS = {
     measurementsLatest: `${DATA_SERVICE_BASE}/data/measurements/latest`,
     measurements: `${DATA_SERVICE_BASE}/data/measurements`,
     questionnaire: `${DATA_SERVICE_BASE}/health-questionnaire`,
-    questionnaireToday: `${DATA_SERVICE_BASE}/health-questionnaire/today`,
+    questionnaireStats: `${DATA_SERVICE_BASE}/health-questionnaire/stats`,
     health: `${DATA_SERVICE_BASE}/health`,
   },
   ml: {

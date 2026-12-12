@@ -1,6 +1,6 @@
 import { BrainCircuit, Clock, Droplets, Gauge, MapPin, Thermometer } from 'lucide-react'
 import { POLLUTANT_META, POLLUTANTS } from '../../mocks/lecceStations'
-import { classifyRatio, classifyRiskScore, getPollutantRatio } from '../../utils/airQualityScale'
+import { classifyRatio, classifyRiskScore, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
 import { THREE_HOURS_MS } from '../../hooks/useHealthRisk'
 
 function formatLastSeen(lastSeen, referenceTs) {
@@ -79,6 +79,7 @@ export default function StationDetailCard({
     )
   }
 
+  const displayName = getStationDisplayName(station)
   const hasValidScore = showHealthScore && riskEntry?.score != null && Number.isFinite(Number(riskEntry.score))
   const riskScore = hasValidScore ? Number(riskEntry.score) : null
   const riskBadge = hasValidScore ? classifyRiskScore(riskScore) : null
@@ -90,16 +91,16 @@ export default function StationDetailCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
-            {station.device_id}
+            Postazione di monitoraggio
           </span>
-          <h3 className="text-base font-bold text-ink">{station.name}</h3>
+          <h3 className="text-base font-bold text-ink">{displayName}</h3>
         </div>
       </div>
 
       {isAdmin && lastSeenInfo && (
         <div
           className={`p-3 rounded-xl border text-xs space-y-1 ${
-            lastSeenInfo.isStale || station.status === 'OFFLINE'
+            lastSeenInfo.isStale
               ? 'bg-warning-soft/20 border-warning/40 text-ink'
               : 'bg-bg-soft border-line-2 text-ink-2'
           }`}
@@ -111,7 +112,7 @@ export default function StationDetailCard({
             </span>
             <span
               className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
-                lastSeenInfo.isStale || station.status === 'OFFLINE'
+                lastSeenInfo.isStale
                   ? 'bg-warning-soft/30 text-ink border-warning/50'
                   : 'bg-success-soft text-success border-success/25'
               }`}
@@ -120,9 +121,9 @@ export default function StationDetailCard({
             </span>
           </div>
           <p className="text-[11px] text-ink-2">{lastSeenInfo.formatted}</p>
-          {(lastSeenInfo.isStale || station.status === 'OFFLINE') && (
+          {(lastSeenInfo.isStale) && (
             <p className="text-[11px] font-medium text-ink">
-              Stazione non idonea al calcolo della mappa (scarto oltre 3h dalla misura più recente o nodo offline).
+              Postazione non idonea al calcolo IDW/ML (scarto oltre 3h dalla misura più recente).
             </p>
           )}
         </div>
@@ -153,7 +154,7 @@ export default function StationDetailCard({
             )}
           </div>
 
-          {dalysEntries.length > 0 && isAdmin && (
+          {isAdmin && dalysEntries.length > 0 && (
             <div className="pt-2 border-t border-accent/20 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-2">
               {dalysEntries.map(([key, val]) => {
                 const label = POLLUTANT_META[key]?.label ?? key.toUpperCase()
@@ -175,7 +176,9 @@ export default function StationDetailCard({
 
       <div className="grid grid-cols-2 gap-2.5">
         {POLLUTANTS.map((key) => {
-          const val = station.sensors?.[key]
+          const rawVal = station.sensors?.[key]
+          const hasVal = rawVal !== null && rawVal !== undefined && rawVal !== ''
+          const val = hasVal ? rawVal : '--'
           const ratio = getPollutantRatio(key, val)
           const badge = classifyRatio(ratio)
           const meta = POLLUTANT_META[key]
@@ -187,9 +190,11 @@ export default function StationDetailCard({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-ink">{meta.label}</span>
-                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.badgeClass}`}>
-                  {badge.label}
-                </span>
+                {hasVal && 
+                  (<span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.badgeClass}`}>
+                    {badge.label}
+                  </span>)
+                  }
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="text-sm font-bold text-ink">
@@ -213,7 +218,7 @@ export default function StationDetailCard({
         </span>
         <span className="inline-flex items-center gap-1">
           <MapPin size={14} className="text-ink-3" />
-          {station.lat?.toFixed(4)}, {station.lon?.toFixed(4)}
+          {station.sensors?.lat?.toFixed(4)}, {station.sensors?.lon?.toFixed(4)}
         </span>
         {isAdmin && (
           <span className="inline-flex items-center gap-1">

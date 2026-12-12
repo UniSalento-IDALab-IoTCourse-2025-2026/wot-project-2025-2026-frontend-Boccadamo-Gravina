@@ -148,7 +148,7 @@ export function useSensorStatus() {
                 lat: data?.lat ?? lat,
                 lon: data?.lon ?? lon,
                 location_updated_at: data?.location_updated_at ?? new Date().toISOString(),
-                station_name: data?.label ?? station_name ?? d.station_name,
+                station_name: data && 'label' in data ? (data.label ?? null) : (station_name ?? null),
               }
             : d
         )

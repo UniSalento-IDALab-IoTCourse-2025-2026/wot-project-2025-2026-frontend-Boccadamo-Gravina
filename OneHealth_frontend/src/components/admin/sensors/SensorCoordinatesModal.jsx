@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { MapPin, X } from 'lucide-react'
+import { MapPin, RotateCcw, X } from 'lucide-react'
 
 const LECCE_CENTER = [40.3515, 18.175]
 
 function parseCoord(val) {
-  if (val === '' || val == null) return null
-  const num = Number(String(val).replace(',', '.'))
-  return Number.isNaN(num) ? null : num
+  if (val === '' || val == null || String(val).trim() === '') return null
+  const num = Number(String(val).trim().replace(',', '.'))
+  return Number.isNaN(num) ? NaN : num
 }
 
 export default function SensorCoordinatesModal({ device, onClose, onSave }) {
@@ -75,50 +75,79 @@ export default function SensorCoordinatesModal({ device, onClose, onSave }) {
   }, [device])
 
   useEffect(() => {
+    if (!markerRef.current || !mapInstanceRef.current) return
+
     const pLat = parseCoord(latInput)
     const pLon = parseCoord(lonInput)
+
     if (
       pLat != null &&
       pLon != null &&
+      !Number.isNaN(pLat) &&
+      !Number.isNaN(pLon) &&
       pLat >= -90 &&
       pLat <= 90 &&
       pLon >= -180 &&
-      pLon <= 180 &&
-      markerRef.current &&
-      mapInstanceRef.current
+      pLon <= 180
     ) {
       markerRef.current.setLatLng([pLat, pLon])
       markerRef.current.setStyle({ opacity: 1, fillOpacity: 0.9 })
       mapInstanceRef.current.panTo([pLat, pLon], { animate: true })
+    } else if (pLat == null && pLon == null) {
+      markerRef.current.setLatLng(LECCE_CENTER)
+      markerRef.current.setStyle({ opacity: 0.45, fillOpacity: 0.35 })
+      mapInstanceRef.current.panTo(LECCE_CENTER, { animate: true })
     }
   }, [latInput, lonInput])
+
+  function handleResetCoordinates() {
+    setLatInput('')
+    setLonInput('')
+    setError('')
+  }
 
   function handleSubmit(e) {
     e.preventDefault()
     const trimmedName = nameInput.trim()
-    if (!trimmedName) {
-      setError('Inserisci un nome descrittivo per la postazione.')
+    const normalizedName = trimmedName === '' ? null : trimmedName
+
+    const rawLatEmpty = latInput.trim() === ''
+    const rawLonEmpty = lonInput.trim() === ''
+
+    if (rawLatEmpty && rawLonEmpty) {
+      onSave({
+        station_name: normalizedName,
+        lat: null,
+        lon: null,
+      })
+      return
+    }
+
+    if (rawLatEmpty || rawLonEmpty) {
+      setError('Inserisci sia latitudine che longitudine, oppure lasciale entrambe vuote.')
       return
     }
 
     const parsedLat = parseCoord(latInput)
     const parsedLon = parseCoord(lonInput)
 
-    if (parsedLat == null || parsedLat < -90 || parsedLat > 90) {
+    if (parsedLat == null || Number.isNaN(parsedLat) || parsedLat < -90 || parsedLat > 90) {
       setError('Latitudine non valida: inserisci un valore tra -90 e 90.')
       return
     }
-    if (parsedLon == null || parsedLon < -180 || parsedLon > 180) {
+    if (parsedLon == null || Number.isNaN(parsedLon) || parsedLon < -180 || parsedLon > 180) {
       setError('Longitudine non valida: inserisci un valore tra -180 e 180.')
       return
     }
 
     onSave({
-      station_name: trimmedName,
+      station_name: normalizedName,
       lat: Math.round(parsedLat * 100000) / 100000,
       lon: Math.round(parsedLon * 100000) / 100000,
     })
   }
+
+  const hasCoordinates = latInput.trim() !== '' || lonInput.trim() !== ''
 
   return (
     <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-[1px] flex items-center justify-center p-4">
@@ -156,7 +185,7 @@ export default function SensorCoordinatesModal({ device, onClose, onSave }) {
                 setNameInput(e.target.value)
                 setError('')
               }}
-              placeholder="Es. Piazza Mazzini"
+              placeholder="Non impostato (es. Piazza Mazzini)"
               className="w-full rounded-xl bg-bg-soft border border-line px-3 py-2 text-xs sm:text-sm text-ink focus:outline-none focus:border-primary"
             />
           </div>
@@ -179,7 +208,7 @@ export default function SensorCoordinatesModal({ device, onClose, onSave }) {
                   setLatInput(e.target.value)
                   setError('')
                 }}
-                placeholder="40.3515"
+                placeholder="Non impostata (es. 40.3515)"
                 className="w-full rounded-xl bg-bg-soft border border-line px-3 py-2 text-xs sm:text-sm text-ink focus:outline-none focus:border-primary"
               />
             </div>
@@ -196,25 +225,36 @@ export default function SensorCoordinatesModal({ device, onClose, onSave }) {
                   setLonInput(e.target.value)
                   setError('')
                 }}
-                placeholder="18.1750"
+                placeholder="Non impostata (es. 18.1750)"
                 className="w-full rounded-xl bg-bg-soft border border-line px-3 py-2 text-xs sm:text-sm text-ink focus:outline-none focus:border-primary"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-[11px] text-ink-3">
-            <span>Clicca sulla mappa per aggiornare latitudine e longitudine</span>
-            <button
-              type="button"
-              onClick={() => {
-                setLatInput(String(LECCE_CENTER[0]))
-                setLonInput(String(LECCE_CENTER[1]))
-                setError('')
-              }}
-              className="font-semibold text-primary hover:underline cursor-pointer"
-            >
-              Centro Lecce
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-3">
+            <span>Clicca sulla mappa per impostare latitudine e longitudine</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleResetCoordinates}
+                disabled={!hasCoordinates}
+                className="inline-flex items-center gap-1 font-semibold text-ink-2 hover:text-ink disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              >
+                <RotateCcw size={12} />
+                <span>Rimuovi coordinate</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLatInput(String(LECCE_CENTER[0]))
+                  setLonInput(String(LECCE_CENTER[1]))
+                  setError('')
+                }}
+                className="font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Centro Lecce
+              </button>
+            </div>
           </div>
 
           {error && (

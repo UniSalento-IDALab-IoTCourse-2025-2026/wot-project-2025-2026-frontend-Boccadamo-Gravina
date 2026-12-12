@@ -14,7 +14,6 @@ export default function Home() {
   const [mockState] = useState(() => loadMockState())
   const [selectedPollutant, setSelectedPollutant] = useState('pm25')
   const [selectedStationId, setSelectedStationId] = useState(null)
-  const [healthWindow, setHealthWindow] = useState('7d')
 
   const role = isAuthenticated ? user?.role : null
   const isAdmin = role === 'ADMIN'
@@ -72,13 +71,7 @@ export default function Home() {
       </section>
 
       {/* Solo ADMIN: KPI Sanitari Aggregati */}
-      {isAdmin && (
-        <HealthKpiPanel
-          statsByWindow={mockState.healthStatsByWindow}
-          selectedWindow={healthWindow}
-          onChangeWindow={setHealthWindow}
-        />
-      )}
+      {isAdmin && <HealthKpiPanel />}
 
       {/* Griglia Principale */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

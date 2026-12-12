@@ -1,4 +1,3 @@
-// src/hooks/useLeafletIdwMap.js
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { interpolateIdwAtPoint } from './useIdwInterpolation'
@@ -12,9 +11,10 @@ export function useLeafletIdwMap({
   selectedStationId,
   onSelectStation,
   isAdmin = false,
-  getStationValue,      // (station) => number | null
-  getIdwColor,          // (interpolatedValue) => rgbaString | null
-  getMarkerPresentation, // (station, { eligible, value, isSelected }) => { isActive, fillColor, tooltipHtml }
+  getStationValue,          // (station) => number | null
+  getIdwColor,              // (interpolatedValue) => rgbaString | null
+  getMarkerPresentation,    // (station, { eligible, hasVal, value, isSelected }) => { isActive, fillColor, tooltipHtml }
+  isStationEligibleFn = isStationEligible, // (station, referenceTs) => boolean
   idwOptions = { power: 1.4, maxRadius: 7.5, cellSize: 4 },
 }) {
   const mapRef = useRef(null)
@@ -30,6 +30,7 @@ export function useLeafletIdwMap({
     getStationValue,
     getIdwColor,
     getMarkerPresentation,
+    isStationEligibleFn,
     idwOptions,
   }
 
@@ -81,6 +82,7 @@ export function useLeafletIdwMap({
           stations: listProp,
           getStationValue: getVal,
           getIdwColor: getColor,
+          isStationEligibleFn: checkEligible,
           idwOptions: { power, maxRadius, cellSize },
         } = configRef.current
 
@@ -89,7 +91,7 @@ export function useLeafletIdwMap({
 
         const points = list
           .filter((s) => {
-            if (!isStationEligible(s, referenceTs)) return false
+            if (!checkEligible(s, referenceTs)) return false
             const raw = getVal?.(s)
             return raw != null && Number.isFinite(Number(raw))
           })
@@ -142,7 +144,7 @@ export function useLeafletIdwMap({
 
     list.forEach((station) => {
       if (station.lat == null || station.lon == null) return
-      const eligible = isStationEligible(station, referenceTs)
+      const eligible = isStationEligibleFn(station, referenceTs)
       const rawVal = getStationValue?.(station)
       const hasVal = rawVal != null && Number.isFinite(Number(rawVal))
       const value = hasVal ? Number(rawVal) : null
@@ -178,5 +180,6 @@ export function useLeafletIdwMap({
     getStationValue,
     getIdwColor,
     getMarkerPresentation,
+    isStationEligibleFn,
   ])
 }

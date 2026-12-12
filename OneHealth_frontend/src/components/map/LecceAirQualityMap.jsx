@@ -1,7 +1,11 @@
 import { useCallback, useMemo, useRef } from 'react'
 import { POLLUTANT_META, POLLUTANTS } from '../../mocks/lecceStations'
 import { classifyRatio, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
-import { getReferenceTimestamp, isStationEligible } from '../../hooks/useHealthRisk'
+import {
+  getReferenceTimestamp,
+  isStationEligibleForPollutant,
+  parseValidPollutant,
+} from '../../hooks/useHealthRisk'
 import { useLeafletIdwMap } from '../../hooks/useLeafletIdwMap'
 
 const LEGEND_ITEMS = [
@@ -25,7 +29,13 @@ export default function LecceAirQualityMap({
   const activeMeta = POLLUTANT_META[activePollutant]
 
   const getStationValue = useCallback(
-    (station) => station.sensors?.[activePollutant] ?? null,
+    (station) => parseValidPollutant(station.sensors?.[activePollutant]),
+    [activePollutant]
+  )
+
+  const checkPollutantEligible = useCallback(
+    (station, referenceTs) =>
+      isStationEligibleForPollutant(station, activePollutant, referenceTs),
     [activePollutant]
   )
 
@@ -47,8 +57,8 @@ export default function LecceAirQualityMap({
       const tooltipBody = isActive
         ? `${activeMeta.label}: <strong>${value} ${activeMeta.unit}</strong> (rapporto soglia: <strong>${ratio.toFixed(2)}×</strong>)`
         : hasVal
-          ? `Ultima rilevazione ${activeMeta.label}: <strong>${value} ${activeMeta.unit}</strong> <em>(esclusa da IDW: dato &gt; 3h o sensori incompleti)</em>`
-          : 'Esclusa da IDW (dato &gt; 3h o sensori incompleti)'
+          ? `Ultima rilevazione ${activeMeta.label}: <strong>${value} ${activeMeta.unit}</strong> <em>(esclusa da IDW: dato &gt; 3h)</em>`
+          : `Sensore ${activeMeta.label} assente o non valido (esclusa da IDW)`
 
       return {
         isActive,
@@ -68,6 +78,7 @@ export default function LecceAirQualityMap({
     getStationValue,
     getIdwColor,
     getMarkerPresentation,
+    isStationEligibleFn: checkPollutantEligible,
   })
 
   const mappedCount = useMemo(() => {
@@ -77,10 +88,9 @@ export default function LecceAirQualityMap({
     return list.filter((s) => {
       if (s.lat == null || s.lon == null) return false
       if (isAdmin) return true
-      const val = getStationValue(s)
-      return isStationEligible(s, referenceTs) && val != null
+      return isStationEligibleForPollutant(s, activePollutant, referenceTs)
     }).length
-  }, [stations, isAdmin, getStationValue])
+  }, [stations, isAdmin, activePollutant])
 
   return (
     <div className="bg-surface border border-line rounded-[var(--radius-xl2)] shadow-[var(--shadow-card)] overflow-hidden">

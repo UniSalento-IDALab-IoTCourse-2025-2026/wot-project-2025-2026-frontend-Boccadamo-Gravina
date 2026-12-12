@@ -11,7 +11,7 @@ export function getStationDisplayName(station) {
 
 export function getPollutantRatio(pollutant, value) {
   const meta = POLLUTANT_META[pollutant]
-  if (!meta || value == null || Number.isNaN(Number(value))) return 0
+  if (!meta || value == null || Number.isNaN(Number(value))) return -1
   return Number(value) / meta.whoLimit
 }
 
@@ -29,6 +29,15 @@ export function getDominantPollutant(sensors) {
 }
 
 export function classifyRatio(ratio) {
+  if (ratio < 0) {
+    return {
+      level: 'NONE',
+      label: '--',
+      badgeClass: 'bg-surface text-ink border-ink/25',
+      hex: '#2a9d8f',
+      rgba: 'rgba(44, 44, 44, 0.42)',
+    }
+  }
   if (ratio < 0.65) {
     return {
       level: 'GOOD',

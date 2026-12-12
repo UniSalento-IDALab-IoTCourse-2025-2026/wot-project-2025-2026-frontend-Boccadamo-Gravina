@@ -15,28 +15,49 @@ export function getReferenceTimestamp(stations) {
   return timestamps.length > 0 ? Math.max(...timestamps) : null
 }
 
-export function isStationEligible(
-  station,
-  referenceTs,
-  maxAgeMs = THREE_HOURS_MS
-) {
+export function parseValidPollutant(raw) {
+  if (raw === null || raw === undefined || raw === '') return null
+  const num = Number(raw)
+  return Number.isFinite(num) && num >= 0 ? num : null
+}
+
+function hasValidGeoAndFreshness(station, referenceTs, maxAgeMs = THREE_HOURS_MS) {
   if (!station || station.lat == null || station.lon == null || !station.sensors) {
     return false
   }
 
-  const hasAllPollutants = POLLUTANTS.every((key) =>
-    Number.isFinite(Number(station.sensors?.[key]))
-  )
-  if (!hasAllPollutants) {
-    return false
-  }
-
-  const ts = Date.parse(station.last_seen)
+  const ts = Date.parse(station.last_seen ?? station.sensors?.time)
   if (referenceTs != null && Number.isFinite(ts) && referenceTs - ts > maxAgeMs) {
     return false
   }
 
   return true
+}
+
+export function isStationEligibleForPollutant(
+  station,
+  pollutantKey,
+  referenceTs,
+  maxAgeMs = THREE_HOURS_MS
+) {
+  if (!hasValidGeoAndFreshness(station, referenceTs, maxAgeMs)) {
+    return false
+  }
+  return parseValidPollutant(station.sensors?.[pollutantKey]) !== null
+}
+
+export function isStationEligible(
+  station,
+  referenceTs,
+  maxAgeMs = THREE_HOURS_MS
+) {
+  if (!hasValidGeoAndFreshness(station, referenceTs, maxAgeMs)) {
+    return false
+  }
+
+  return POLLUTANTS.every(
+    (key) => parseValidPollutant(station.sensors?.[key]) !== null
+  )
 }
 
 export function getEligibleStations(stations, maxAgeMs = THREE_HOURS_MS) {
@@ -72,10 +93,10 @@ export function useHealthRisk(stations, enabled = true, dalyCap = DEFAULT_DALY_C
       const payload = {
         items: eligibleStations.map((st) => ({
           station_id: st.device_id,
-          pm25: Number(st.sensors.pm25),
-          no2: Number(st.sensors.no2),
-          o3: Number(st.sensors.o3),
-          pah: Number(st.sensors.pah),
+          pm25: parseValidPollutant(st.sensors?.pm25),
+          no2: parseValidPollutant(st.sensors?.no2),
+          o3: parseValidPollutant(st.sensors?.o3),
+          pah: parseValidPollutant(st.sensors?.pah),
         })),
       }
 

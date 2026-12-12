@@ -69,7 +69,7 @@ export default function Home() {
             )}
             {!measurementsLoading && !measurementsError && (
               <span className="text-success font-medium">
-                Misurazioni live ({stations.length} nodi)
+                Misurazioni live
               </span>
             )}
             <button

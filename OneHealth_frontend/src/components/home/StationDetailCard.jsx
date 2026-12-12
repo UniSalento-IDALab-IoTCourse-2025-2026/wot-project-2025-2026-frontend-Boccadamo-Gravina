@@ -176,7 +176,9 @@ export default function StationDetailCard({
 
       <div className="grid grid-cols-2 gap-2.5">
         {POLLUTANTS.map((key) => {
-          const val = station.sensors?.[key]
+          const rawVal = station.sensors?.[key]
+          const hasVal = rawVal !== null && rawVal !== undefined && rawVal !== ''
+          const val = hasVal ? rawVal : '--'
           const ratio = getPollutantRatio(key, val)
           const badge = classifyRatio(ratio)
           const meta = POLLUTANT_META[key]
@@ -188,9 +190,11 @@ export default function StationDetailCard({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-ink">{meta.label}</span>
-                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.badgeClass}`}>
-                  {badge.label}
-                </span>
+                {hasVal && 
+                  (<span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.badgeClass}`}>
+                    {badge.label}
+                  </span>)
+                  }
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="text-sm font-bold text-ink">

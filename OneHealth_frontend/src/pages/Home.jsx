@@ -3,7 +3,12 @@ import { Lock, Radio, RefreshCw } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { loadMockState } from '../mocks/mockDataStore'
 import { useLatestMeasurements } from '../hooks/useLatestMeasurements'
-import { getReferenceTimestamp, useHealthRisk } from '../hooks/useHealthRisk'
+import {
+  getMeasurementCoords,
+  getReferenceTimestamp,
+  isStationEligibleForPollutant,
+  useHealthRisk,
+} from '../hooks/useHealthRisk'
 import LecceAirQualityMap from '../components/map/LecceAirQualityMap'
 import HealthRiskMap from '../components/map/HealthRiskMap'
 import StationDetailCard from '../components/home/StationDetailCard'
@@ -37,16 +42,26 @@ export default function Home() {
     error: riskError,
   } = useHealthRisk(stations, canSeeHealthLayer)
 
-  useEffect(() => {
-    if (!selectedStationId && stations.length > 0) {
-      const firstGeo = stations.find((s) => s.lat != null && s.lon != null)
-      if (firstGeo) setSelectedStationId(firstGeo.device_id)
+  const validStations = useMemo(() => {
+    if (isAdmin) {
+      return stations.filter((s) => getMeasurementCoords(s) !== null)
     }
-  }, [stations, selectedStationId])
+    return stations.filter((s) =>
+      isStationEligibleForPollutant(s, selectedPollutant, referenceTs)
+    )
+  }, [stations, isAdmin, selectedPollutant, referenceTs])
+
+  useEffect(() => {
+    if (validStations.length === 0) return
+    const stillValid = validStations.some((s) => s.device_id === selectedStationId)
+    if (!stillValid) {
+      setSelectedStationId(validStations[0].device_id)
+    }
+  }, [validStations, selectedStationId])
 
   const selectedStation = useMemo(
-    () => stations.find((s) => s.device_id === selectedStationId) || null,
-    [stations, selectedStationId]
+    () => validStations.find((s) => s.device_id === selectedStationId) || null,
+    [validStations, selectedStationId]
   )
 
   return (

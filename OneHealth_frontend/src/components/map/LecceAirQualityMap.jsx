@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import { POLLUTANT_META, POLLUTANTS } from '../../mocks/lecceStations'
 import { classifyRatio, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
 import {
+  getMeasurementCoords,
   getReferenceTimestamp,
   isStationEligibleForPollutant,
   parseValidPollutant,
@@ -86,7 +87,7 @@ export default function LecceAirQualityMap({
     const referenceTs = getReferenceTimestamp(list)
 
     return list.filter((s) => {
-      if (s.lat == null || s.lon == null) return false
+      if (!getMeasurementCoords(s)) return false
       if (isAdmin) return true
       return isStationEligibleForPollutant(s, activePollutant, referenceTs)
     }).length

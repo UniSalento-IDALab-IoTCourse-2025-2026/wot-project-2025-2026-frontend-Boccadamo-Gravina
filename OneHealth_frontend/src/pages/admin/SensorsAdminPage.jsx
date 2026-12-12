@@ -38,7 +38,6 @@ export default function SensorsAdminPage() {
     }),
     [devices]
   )
-
   const filteredDevices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     return devices.filter((dev) => {

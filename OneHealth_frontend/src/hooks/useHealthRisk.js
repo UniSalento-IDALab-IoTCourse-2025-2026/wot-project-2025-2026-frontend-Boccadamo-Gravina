@@ -6,9 +6,16 @@ import { POLLUTANTS } from '../mocks/lecceStations'
 export const THREE_HOURS_MS = 3 * 60 * 60 * 1000
 const DEFAULT_DALY_CAP = 2500
 
+export function getMeasurementCoords(station) {
+  const lat = station?.sensors?.lat
+  const lon = station?.sensors?.lon
+  if (lat == null || lon == null) return null
+  return { lat, lon }
+}
+
 export function getReferenceTimestamp(stations) {
   const timestamps = (Array.isArray(stations) ? stations : [])
-    .filter((s) => s.lat != null && s.lon != null)
+    .filter((s) => getMeasurementCoords(s) !== null)
     .map((s) => Date.parse(s.sensors.time))
     .filter((ts) => Number.isFinite(ts))
 
@@ -22,7 +29,7 @@ export function parseValidPollutant(raw) {
 }
 
 function hasValidGeoAndFreshness(station, referenceTs, maxAgeMs = THREE_HOURS_MS) {
-  if (!station || station.lat == null || station.lon == null || !station.sensors) {
+  if (!station || !getMeasurementCoords(station)) {
     return false
   }
 

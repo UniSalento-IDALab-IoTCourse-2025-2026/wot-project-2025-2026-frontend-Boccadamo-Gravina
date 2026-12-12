@@ -39,14 +39,14 @@ export function useIdwInterpolation(stations, metricSelector, options = {}) {
 
   const geoPoints = useMemo(() => {
     return (stations || [])
-      .filter((s) => s.lat != null && s.lon != null)
+      .filter((s) => s.sensors?.lat != null && s.sensors?.lon != null)
       .map((s) => {
         const val = metricSelector(s)
         return {
           device_id: s.device_id,
           name: s.name,
-          lat: s.lat,
-          lon: s.lon,
+          lat: s.sensors.lat,
+          lon: s.sensors.lon,
           value: val,
           raw: s,
         }

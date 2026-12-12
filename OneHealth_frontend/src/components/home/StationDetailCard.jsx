@@ -218,7 +218,7 @@ export default function StationDetailCard({
         </span>
         <span className="inline-flex items-center gap-1">
           <MapPin size={14} className="text-ink-3" />
-          {station.lat?.toFixed(4)}, {station.lon?.toFixed(4)}
+          {station.sensors?.lat?.toFixed(4)}, {station.sensors?.lon?.toFixed(4)}
         </span>
         {isAdmin && (
           <span className="inline-flex items-center gap-1">

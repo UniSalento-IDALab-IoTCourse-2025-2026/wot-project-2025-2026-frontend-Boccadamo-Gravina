@@ -27,16 +27,22 @@ function mergeStations(measurementsList, labelsMap = {}, sensorsList = [], ewmaD
       const deviceId = item.device_id
       const meta = sensorById.get(deviceId) || {}
       const ewma = ewmaDevices[deviceId] || {}
-
+      console.log("item: ", item)
       const rawStatus = String(meta.status || item.status || 'ONLINE').toUpperCase()
       const status = rawStatus === 'DOWN' || rawStatus === 'OFFLINE' ? 'OFFLINE' : 'ONLINE'
 
-      const lat = item.lat ?? meta.lat ?? null
-      const lon = item.lon ?? meta.lon ?? null
+      const stationLocation = {
+        lat: meta.lat ?? null,
+        lon: meta.lon ?? null,
+      }
 
       const sensors =
         item.sensors && typeof item.sensors === 'object'
-          ? item.sensors
+          ? {
+              ...item.sensors,
+              lat: item.sensors.lat ?? item.lat ?? null,
+              lon: item.sensors.lon ?? item.lon ?? null,
+            }
           : {
               no2: item.no2 ?? null,
               pm25: item.pm25 ?? null,
@@ -45,6 +51,8 @@ function mergeStations(measurementsList, labelsMap = {}, sensorsList = [], ewmaD
               temperature: item.temperature ?? null,
               humidity: item.humidity ?? null,
               time: item.time ?? null,
+              lat: item.lat ?? null,
+              lon: item.lon ?? null,
             }
 
       const resolvedLabel =
@@ -59,8 +67,7 @@ function mergeStations(measurementsList, labelsMap = {}, sensorsList = [], ewmaD
         device_id: deviceId,
         label: resolvedLabel,
         name: resolvedLabel,
-        lat,
-        lon,
+        stationLocation,
         status,
         battery_level: meta.battery_level ?? item.battery_level ?? null,
         firmware_version: meta.firmware_version ?? item.firmware_version ?? null,

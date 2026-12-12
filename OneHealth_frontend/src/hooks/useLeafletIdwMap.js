@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { interpolateIdwAtPoint } from './useIdwInterpolation'
-import { getReferenceTimestamp, isStationEligible } from './useHealthRisk'
+import { getMeasurementCoords, getReferenceTimestamp, isStationEligible } from './useHealthRisk'
 
 const DEFAULT_CENTER = [40.3535, 18.174]
 
@@ -12,6 +12,7 @@ export function useLeafletIdwMap({
   onSelectStation,
   isAdmin = false,
   getStationValue,          // (station) => number | null
+  getStationCoords = getMeasurementCoords, // (station) => { lat, lon } | null
   getIdwColor,              // (interpolatedValue) => rgbaString | null
   getMarkerPresentation,    // (station, { eligible, hasVal, value, isSelected }) => { isActive, fillColor, tooltipHtml }
   isStationEligibleFn = isStationEligible, // (station, referenceTs) => boolean
@@ -28,6 +29,7 @@ export function useLeafletIdwMap({
     onSelectStation,
     isAdmin,
     getStationValue,
+    getStationCoords,
     getIdwColor,
     getMarkerPresentation,
     isStationEligibleFn,
@@ -81,6 +83,7 @@ export function useLeafletIdwMap({
         const {
           stations: listProp,
           getStationValue: getVal,
+          getStationCoords: getCoords,
           getIdwColor: getColor,
           isStationEligibleFn: checkEligible,
           idwOptions: { power, maxRadius, cellSize },
@@ -91,15 +94,18 @@ export function useLeafletIdwMap({
 
         const points = list
           .filter((s) => {
-            if (!checkEligible(s, referenceTs)) return false
+            if (!getCoords?.(s) || !checkEligible(s, referenceTs)) return false
             const raw = getVal?.(s)
             return raw != null && Number.isFinite(Number(raw))
           })
-          .map((s) => ({
-            lat: s.lat,
-            lon: s.lon,
-            value: Number(getVal(s)),
-          }))
+          .map((s) => {
+            const coords = getCoords(s)
+            return {
+              lat: coords.lat,
+              lon: coords.lon,
+              value: Number(getVal(s)),
+            }
+          })
 
         if (points.length === 0) return
 
@@ -143,7 +149,8 @@ export function useLeafletIdwMap({
     const referenceTs = getReferenceTimestamp(list)
 
     list.forEach((station) => {
-      if (station.lat == null || station.lon == null) return
+      const coords = getStationCoords?.(station)
+      if (!coords) return
       const eligible = isStationEligibleFn(station, referenceTs)
       const rawVal = getStationValue?.(station)
       const hasVal = rawVal != null && Number.isFinite(Number(rawVal))
@@ -159,7 +166,7 @@ export function useLeafletIdwMap({
         isSelected,
       })
 
-      const marker = L.circleMarker([station.lat, station.lon], {
+      const marker = L.circleMarker([coords.lat, coords.lon], {
         radius: isSelected ? 11 : 8,
         fillColor: isActive ? fillColor : '#8d99ae',
         color: isSelected ? '#18261f' : '#fdfcf9',
@@ -178,6 +185,7 @@ export function useLeafletIdwMap({
     onSelectStation,
     isAdmin,
     getStationValue,
+    getStationCoords,
     getIdwColor,
     getMarkerPresentation,
     isStationEligibleFn,

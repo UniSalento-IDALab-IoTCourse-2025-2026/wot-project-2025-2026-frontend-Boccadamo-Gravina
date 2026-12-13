@@ -3,7 +3,7 @@ import L from 'leaflet'
 import { interpolateIdwAtPoint } from '../utils/idw'
 import { getMeasurementCoords, getReferenceTimestamp, isStationEligible } from './useHealthRisk'
 
-const DEFAULT_CENTER = [40.3535, 18.174]
+export const LECCE_CENTER = [40.3535, 18.174]
 
 export function useLeafletIdwMap({
   containerRef,
@@ -40,7 +40,7 @@ export function useLeafletIdwMap({
     if (!containerRef.current || mapRef.current) return
 
     const map = L.map(containerRef.current, {
-      center: DEFAULT_CENTER,
+      center: LECCE_CENTER,
       zoom: 13,
       zoomControl: true,
     })

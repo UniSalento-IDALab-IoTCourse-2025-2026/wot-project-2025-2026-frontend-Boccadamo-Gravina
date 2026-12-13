@@ -7,5 +7,12 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 3000,
+    proxy: {
+      '/emqx-status': {
+        target: 'http://localhost:18083',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/emqx-status/, '/api/v5/status'),
+      },
+    },
   }
 })

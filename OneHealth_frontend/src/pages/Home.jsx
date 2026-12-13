@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Lock, Radio, RefreshCw } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { loadMockState } from '../mocks/mockDataStore'
 import { useLatestMeasurements } from '../hooks/useLatestMeasurements'
 import {
   getMeasurementCoords,
@@ -17,7 +16,6 @@ import HealthKpiPanel from '../components/admin/HealthKpiPanel'
 
 export default function Home() {
   const { isAuthenticated, user, login } = useAuth()
-  const [mockState] = useState(() => loadMockState())
   const [selectedPollutant, setSelectedPollutant] = useState('pm25')
   const [selectedStationId, setSelectedStationId] = useState(null)
 

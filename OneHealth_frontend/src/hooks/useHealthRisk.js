@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import axiosInstance from '../services/axiosInstance'
 import { ENDPOINTS } from '../constants/endpoints'
-import { POLLUTANTS } from '../mocks/lecceStations'
+import { POLLUTANTS } from '../constants/pollutants'
 
 export const THREE_HOURS_MS = 3 * 60 * 60 * 1000
 const DEFAULT_DALY_CAP = 2500

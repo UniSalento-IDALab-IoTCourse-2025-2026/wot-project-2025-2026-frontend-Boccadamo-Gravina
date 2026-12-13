@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react'
-import { POLLUTANT_META, POLLUTANTS } from '../../mocks/lecceStations'
+import { POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
 import { classifyRatio, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
 import {
   getMeasurementCoords,

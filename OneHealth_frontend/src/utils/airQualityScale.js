@@ -1,4 +1,4 @@
-import { POLLUTANT_META } from '../mocks/lecceStations'
+import { POLLUTANT_META } from '../constants/pollutants'
 
 export function getStationDisplayName(station) {
   if (!station) return 'Postazione'

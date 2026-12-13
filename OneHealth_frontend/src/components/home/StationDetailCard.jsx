@@ -1,5 +1,5 @@
 import { BrainCircuit, Clock, Droplets, Gauge, MapPin, Thermometer } from 'lucide-react'
-import { POLLUTANT_META, POLLUTANTS } from '../../mocks/lecceStations'
+import { POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
 import { classifyRatio, classifyRiskScore, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
 import { THREE_HOURS_MS } from '../../hooks/useHealthRisk'
 

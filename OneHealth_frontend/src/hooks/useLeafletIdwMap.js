@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
-import { interpolateIdwAtPoint } from './useIdwInterpolation'
+import { interpolateIdwAtPoint } from '../utils/idw'
 import { getMeasurementCoords, getReferenceTimestamp, isStationEligible } from './useHealthRisk'
 
 const DEFAULT_CENTER = [40.3535, 18.174]

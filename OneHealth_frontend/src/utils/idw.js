@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-
 /**
  * Calcola il valore interpolato IDW (Inverse Distance Weighting) in un punto (lat, lon)
  * a partire da stazioni georeferenziate che espongono `value`.
@@ -32,33 +30,4 @@ export function interpolateIdwAtPoint(lat, lon, points, power = 2, maxRadiusKm =
 
   if (weightTotal === 0) return null
   return weightedSum / weightTotal
-}
-
-export function useIdwInterpolation(stations, metricSelector, options = {}) {
-  const { power = 2, maxRadiusKm = 12 } = options
-
-  const geoPoints = useMemo(() => {
-    return (stations || [])
-      .filter((s) => s.sensors?.lat != null && s.sensors?.lon != null)
-      .map((s) => {
-        const val = metricSelector(s)
-        return {
-          device_id: s.device_id,
-          name: s.name,
-          lat: s.sensors.lat,
-          lon: s.sensors.lon,
-          value: val,
-          raw: s,
-        }
-      })
-      .filter((item) => item.value != null && !Number.isNaN(Number(item.value)))
-  }, [stations, metricSelector])
-
-  return useMemo(
-    () => ({
-      geoPoints,
-      interpolateAt: (lat, lon) => interpolateIdwAtPoint(lat, lon, geoPoints, power, maxRadiusKm),
-    }),
-    [geoPoints, power, maxRadiusKm]
-  )
 }

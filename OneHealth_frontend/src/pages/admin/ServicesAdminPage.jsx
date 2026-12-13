@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Activity, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useServicesHealth } from '../../hooks/useServicesHealth'
 import ServiceHealthRow from '../../components/admin/services/ServiceHealthRow'
 
@@ -8,7 +8,7 @@ export default function ServicesAdminPage() {
 
   useEffect(() => {
     checkAll()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   const upCount = services.filter((s) => s.status === 'UP').length
 

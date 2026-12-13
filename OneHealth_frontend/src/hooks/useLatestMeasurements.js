@@ -27,7 +27,7 @@ function mergeStations(measurementsList, labelsMap = {}, sensorsList = [], ewmaD
       const deviceId = item.device_id
       const meta = sensorById.get(deviceId) || {}
       const ewma = ewmaDevices[deviceId] || {}
-      console.log("item: ", item)
+
       const rawStatus = String(meta.status || item.status || 'ONLINE').toUpperCase()
       const status = rawStatus === 'DOWN' || rawStatus === 'OFFLINE' ? 'OFFLINE' : 'ONLINE'
 
@@ -89,11 +89,10 @@ export function useLatestMeasurements(isAuthenticated = false) {
     setError(null)
 
     try {
-      const publicConfig = { skipAuth: true, skipAuthRedirect: true }
-      const measConfig = isAuthenticated ? {} : publicConfig
+      const publicConfig = { skipAuthRedirect: true }
 
       const [measRes, labelsRes, sensorsRes, ewmaRes] = await Promise.all([
-        axiosInstance.get(ENDPOINTS.data.measurementsLatest, measConfig),
+        axiosInstance.get(ENDPOINTS.data.measurementsLatest, publicConfig),
         axiosInstance.get(ENDPOINTS.sensors.labels, publicConfig).catch(() => ({ data: { labels: {} } })),
         isAuthenticated
           ? axiosInstance.get(ENDPOINTS.sensors.list).catch(() => ({ data: { sensors: [] } }))

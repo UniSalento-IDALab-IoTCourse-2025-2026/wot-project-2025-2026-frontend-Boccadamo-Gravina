@@ -98,7 +98,9 @@ export function useServicesHealth() {
     setCheckingAll(true)
 
     try {
-      await Promise.all(SERVICE_CONFIGS.map((srv) => probeSingleService(srv)))
+      for (const srv of SERVICE_CONFIGS) {
+        await probeSingleService(srv)
+      }
     } finally {
       setCheckingAll(false)
     }

@@ -126,7 +126,7 @@ export default function LecceAirQualityMap({
             {LEGEND_ITEMS.map((item) => (
               <span key={item.label} className="inline-flex items-center gap-1.5">
                 <span className={`w-3 h-3 rounded-full ${item.dotClass} inline-block shrink-0`} />
-                {item.label}checkPollutantEligible
+                {item.label}
               </span>
             ))}
           </div>

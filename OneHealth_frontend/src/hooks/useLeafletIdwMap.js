@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { interpolateIdwAtPoint } from '../utils/idw'
-import { getMeasurementCoords, getReferenceTimestamp, isStationEligible } from './useHealthRisk'
+import { getMeasurementCoords, getReferenceTimestamp, isStationEligible } from '../utils/measurementRules'
+
 
 export const LECCE_CENTER = [40.3535, 18.174]
 

@@ -2,17 +2,16 @@ import { useCallback, useMemo, useRef } from 'react'
 import { POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
 import { classifyRatio, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
 import {
-  getMeasurementCoords,
-  getReferenceTimestamp,
+  getMeasurementPollutants,
   isStationEligibleForPollutant,
   parseValidPollutant,
-} from '../../hooks/useHealthRisk'
+} from '../../utils/measurementRules'
 import { useLeafletIdwMap } from '../../hooks/useLeafletIdwMap'
 
 const LEGEND_ITEMS = [
   { dotClass: 'bg-success', label: 'Buona (< 0.65×)' },
-  { dotClass: 'bg-warning', label: 'Moderata (0.65×–1.0×)' },
-  { dotClass: 'bg-danger-soft', label: 'Elevata (1.0×–1.5×)' },
+  { dotClass: 'bg-warning', label: 'Moderata (0.65×-1.0×)' },
+  { dotClass: 'bg-danger-soft', label: 'Elevata (1.0×-1.5×)' },
   { dotClass: 'bg-danger', label: 'Critica (> 1.5×)' },
 ]
 
@@ -30,7 +29,7 @@ export default function LecceAirQualityMap({
   const activeMeta = POLLUTANT_META[activePollutant]
 
   const getStationValue = useCallback(
-    (station) => parseValidPollutant(station.sensors?.[activePollutant]),
+    (station) => parseValidPollutant(getMeasurementPollutants(station)?.[activePollutant]),
     [activePollutant]
   )
 
@@ -82,17 +81,6 @@ export default function LecceAirQualityMap({
     isStationEligibleFn: checkPollutantEligible,
   })
 
-  const mappedCount = useMemo(() => {
-    const list = Array.isArray(stations) ? stations : []
-    const referenceTs = getReferenceTimestamp(list)
-
-    return list.filter((s) => {
-      if (!getMeasurementCoords(s)) return false
-      if (isAdmin) return true
-      return isStationEligibleForPollutant(s, activePollutant, referenceTs)
-    }).length
-  }, [stations, isAdmin, activePollutant])
-
   return (
     <div className="bg-surface border border-line rounded-[var(--radius-xl2)] shadow-[var(--shadow-card)] overflow-hidden">
       <div className="p-4 border-b border-line-2 flex flex-wrap items-center justify-between gap-3 bg-bg-soft/60">
@@ -138,15 +126,12 @@ export default function LecceAirQualityMap({
             {LEGEND_ITEMS.map((item) => (
               <span key={item.label} className="inline-flex items-center gap-1.5">
                 <span className={`w-3 h-3 rounded-full ${item.dotClass} inline-block shrink-0`} />
-                {item.label}
+                {item.label}checkPollutantEligible
               </span>
             ))}
           </div>
         </div>
 
-        <div className="px-4 py-2 text-ink-3">
-          Stazioni mappate: <strong className="text-ink-2">{mappedCount}</strong>
-        </div>
       </div>
     </div>
   )

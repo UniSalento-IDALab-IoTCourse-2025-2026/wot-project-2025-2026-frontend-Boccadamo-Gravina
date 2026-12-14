@@ -9,7 +9,7 @@ function normalizeSensorsHealth(rawHealth) {
 
   const entries = Object.entries(rawHealth).map(([sensorKey, state]) => {
     const normalizedState = String(state ?? 'UNKNOWN').toUpperCase()
-    const isOk = normalizedState === 'OK' || normalizedState === 'ONLINE' || normalizedState === 'UP'
+    const isOk = normalizedState === 'OK'
     return {
       key: sensorKey,
       rawState: String(state ?? 'UNKNOWN'),
@@ -30,15 +30,15 @@ function normalizeSensorsHealth(rawHealth) {
 
 function normalizeSensor(item) {
   const rawStatus = String(item.status || '').toUpperCase()
-  const isUp = rawStatus === 'UP' || rawStatus === 'ONLINE'
+  const isUp = rawStatus === 'UP'
   const parsedHealth = normalizeSensorsHealth(item.sensors_health)
 
   return {
     device_id: item.device_id,
-    station_name: item.label || item.station_name || item.name || item.device_id,
+    station_name: item.label,
     status: isUp ? 'ONLINE' : 'OFFLINE',
     rawStatus: rawStatus || (isUp ? 'UP' : 'DOWN'),
-    offline_reason: isUp ? null : item.offline_reason || item.reason || null,
+    offline_reason: isUp ? null : item.offline_reason || null,
     lat: typeof item.lat === 'number' ? item.lat : item.lat ?? null,
     lon: typeof item.lon === 'number' ? item.lon : item.lon ?? null,
     location_updated_at: item.location_updated_at ?? null,
@@ -111,7 +111,7 @@ export function useSensorStatus() {
           return {
             ...base,
             station_name:
-              raw.label || raw.station_name || raw.name || existing?.station_name || base.device_id,
+              raw.label || existing?.station_name,
             ewma: nextEwma,
           }
         })

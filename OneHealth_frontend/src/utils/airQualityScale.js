@@ -2,7 +2,7 @@ import { POLLUTANT_META } from '../constants/pollutants'
 
 export function getStationDisplayName(station) {
   if (!station) return 'Postazione'
-  const candidate = station.label || station.name
+  const candidate = station.displayName || station.label // forse label si può togliere
   if (typeof candidate === 'string' && candidate.trim().length > 0) {
     return candidate.trim()
   }
@@ -119,7 +119,7 @@ function getPollutantLabel(key) {
 function formatUniqueNames(stationsList, limit = 2) {
   const names = []
   for (const st of stationsList) {
-    const label = st.displayName || getStationDisplayName(st)
+    const label = st.displayName
     if (label && !names.includes(label)) {
       names.push(label)
     }
@@ -136,7 +136,7 @@ function formatElevatedBreakdown(elevatedStations, fallbackKey, limit = 3) {
   const byPollutant = new Map()
   for (const st of elevatedStations) {
     const key = st.dominantKey || fallbackKey
-    const name = st.displayName || getStationDisplayName(st)
+    const name = st.displayName
     if (!byPollutant.has(key)) {
       byPollutant.set(key, [])
     }

@@ -26,6 +26,8 @@ export const ENDPOINTS = {
     measurementsDeviceLatest: (deviceId) => `${DATA_SERVICE_BASE}/data/measurements/${deviceId}/latest`,
     questionnaire: `${DATA_SERVICE_BASE}/health-questionnaire`,
     questionnaireStats: `${DATA_SERVICE_BASE}/health-questionnaire/stats`,
+    historyMeasurements: `${DATA_SERVICE_BASE}/data/history/measurements`,
+    historyQuestionnaire: `${DATA_SERVICE_BASE}/data/history/questionnaire`,
     health: `${DATA_SERVICE_BASE}/health`,
   },
   ml: {

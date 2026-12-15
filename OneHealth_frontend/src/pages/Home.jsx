@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Lock, Radio, RefreshCw } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { loadMockState } from '../mocks/mockDataStore'
 import { useLatestMeasurements } from '../hooks/useLatestMeasurements'
+import { useHealthRisk } from '../hooks/useHealthRisk'
 import {
   getMeasurementCoords,
   getReferenceTimestamp,
   isStationEligibleForPollutant,
-  useHealthRisk,
-} from '../hooks/useHealthRisk'
+} from '../utils/measurementRules'
 import LecceAirQualityMap from '../components/map/LecceAirQualityMap'
 import HealthRiskMap from '../components/map/HealthRiskMap'
 import StationDetailCard from '../components/home/StationDetailCard'
@@ -17,7 +16,6 @@ import HealthKpiPanel from '../components/admin/HealthKpiPanel'
 
 export default function Home() {
   const { isAuthenticated, user, login } = useAuth()
-  const [mockState] = useState(() => loadMockState())
   const [selectedPollutant, setSelectedPollutant] = useState('pm25')
   const [selectedStationId, setSelectedStationId] = useState(null)
 
@@ -28,6 +26,7 @@ export default function Home() {
 
   const {
     stations,
+    networkStats,
     loading: measurementsLoading,
     error: measurementsError,
     refresh: refreshMeasurements,
@@ -65,7 +64,6 @@ export default function Home() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      {/* Hero Contestuale */}
       <section className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 sm:p-6 shadow-[var(--shadow-card-sm)] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="space-y-1.5 max-w-3xl">
           <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
@@ -103,8 +101,8 @@ export default function Home() {
             <div>
               <p className="text-xs text-ink-3">Totale nodi rete</p>
               <p className="text-base font-bold text-ink">
-                {stations.filter((s) => s.status === 'ONLINE').length}{' '}
-                <span className="text-xs font-normal text-ink-2">/ {stations.length} up</span>
+                {networkStats.online}{' '}
+                <span className="text-xs font-normal text-ink-2">/ {networkStats.total} up</span>
               </p>
             </div>
           </div>

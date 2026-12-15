@@ -160,7 +160,7 @@ export default function SensorsAdminPage() {
             <thead>
               <tr className="border-b border-line bg-bg-soft/80 text-[11px] font-semibold uppercase tracking-wider text-ink-3">
                 <th className="py-3 px-4">Dispositivo</th>
-                <th className="py-3 px-4">Stato</th>
+                <th className="py-3 px-4">Stato Connessione</th>
                 <th className="py-3 px-4">Stato Sensori</th>
                 <th className="py-3 px-4">Coordinate</th>
                 <th className="py-3 px-4">Memoria EWMA</th>
@@ -170,13 +170,13 @@ export default function SensorsAdminPage() {
             <tbody className="divide-y divide-line-2 text-sm">
               {loading && devices.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 px-4 text-center text-xs text-ink-3">
+                  <td colSpan={6} className="py-10 px-4 text-center text-xs text-ink-3">
                     Caricamento sensori in corso...
                   </td>
                 </tr>
               ) : filteredDevices.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 px-4 text-center text-xs text-ink-3">
+                  <td colSpan={6} className="py-10 px-4 text-center text-xs text-ink-3">
                     Nessun sensore trovato con i filtri correnti.
                   </td>
                 </tr>

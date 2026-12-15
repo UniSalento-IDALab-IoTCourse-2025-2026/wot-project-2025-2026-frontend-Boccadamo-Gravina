@@ -1,7 +1,12 @@
 import { BrainCircuit, Clock, Droplets, Gauge, MapPin, Thermometer } from 'lucide-react'
-import { POLLUTANT_META, POLLUTANTS } from '../../mocks/lecceStations'
+import { POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
 import { classifyRatio, classifyRiskScore, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
-import { THREE_HOURS_MS } from '../../hooks/useHealthRisk'
+import {
+  getMeasurementCoords,
+  getMeasurementPollutants,
+  getMeasurementTimestamp,
+  MEASUREMENTS_EXPIRING_MS,
+} from '../../utils/measurementRules'
 
 function formatLastSeen(lastSeen, referenceTs) {
   if (!lastSeen) {
@@ -55,7 +60,7 @@ function formatLastSeen(lastSeen, referenceTs) {
   return {
     formatted,
     deltaLabel,
-    isStale: diffMs > THREE_HOURS_MS,
+    isStale: diffMs > MEASUREMENTS_EXPIRING_MS,
   }
 }
 
@@ -80,11 +85,17 @@ export default function StationDetailCard({
   }
 
   const displayName = getStationDisplayName(station)
+  const pollutants = getMeasurementPollutants(station)
+  const measurementCoords = getMeasurementCoords(station)
+  const measurementTs = getMeasurementTimestamp(station)
+  const env = station.latestMeasurement?.environment ?? {}
+  const ewmaState = station.device?.ewmaState
+
   const hasValidScore = showHealthScore && riskEntry?.score != null && Number.isFinite(Number(riskEntry.score))
   const riskScore = hasValidScore ? Number(riskEntry.score) : null
   const riskBadge = hasValidScore ? classifyRiskScore(riskScore) : null
   const dalysEntries = Object.entries(riskEntry?.dalys || {}).filter(([, val]) => val != null)
-  const lastSeenInfo = isAdmin ? formatLastSeen(station.last_seen, referenceTs) : null
+  const lastSeenInfo = isAdmin ? formatLastSeen(measurementTs, referenceTs) : null
 
   return (
     <div className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 shadow-[var(--shadow-card)] space-y-4">
@@ -121,7 +132,7 @@ export default function StationDetailCard({
             </span>
           </div>
           <p className="text-[11px] text-ink-2">{lastSeenInfo.formatted}</p>
-          {(lastSeenInfo.isStale) && (
+          {lastSeenInfo.isStale && (
             <p className="text-[11px] font-medium text-ink">
               Postazione non idonea al calcolo IDW/ML (scarto oltre 3h dalla misura più recente).
             </p>
@@ -176,7 +187,7 @@ export default function StationDetailCard({
 
       <div className="grid grid-cols-2 gap-2.5">
         {POLLUTANTS.map((key) => {
-          const rawVal = station.sensors?.[key]
+          const rawVal = pollutants?.[key]
           const hasVal = rawVal !== null && rawVal !== undefined && rawVal !== ''
           const val = hasVal ? rawVal : '--'
           const ratio = getPollutantRatio(key, val)
@@ -190,11 +201,11 @@ export default function StationDetailCard({
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-ink">{meta.label}</span>
-                {hasVal && 
-                  (<span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.badgeClass}`}>
+                {hasVal && (
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.badgeClass}`}>
                     {badge.label}
-                  </span>)
-                  }
+                  </span>
+                )}
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="text-sm font-bold text-ink">
@@ -210,20 +221,20 @@ export default function StationDetailCard({
       <div className="pt-3 border-t border-line-2 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-2">
         <span className="inline-flex items-center gap-1">
           <Thermometer size={14} className="text-primary" />
-          {station.sensors?.temperature ?? '--'} °C
+          {env?.temperature ?? '--'} °C
         </span>
         <span className="inline-flex items-center gap-1">
           <Droplets size={14} className="text-accent" />
-          {station.sensors?.humidity ?? '--'}% UR
+          {env?.humidity ?? '--'}% UR
         </span>
         <span className="inline-flex items-center gap-1">
           <MapPin size={14} className="text-ink-3" />
-          {station.sensors?.lat?.toFixed(4)}, {station.sensors?.lon?.toFixed(4)}
+          {measurementCoords?.lat?.toFixed(4)}, {measurementCoords?.lon?.toFixed(4)}
         </span>
         {isAdmin && (
           <span className="inline-flex items-center gap-1">
             <Gauge size={14} className="text-ink-3" />
-            EWMA: {station.ewma_state}
+            EWMA: {ewmaState}
           </span>
         )}
       </div>

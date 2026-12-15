@@ -7,15 +7,17 @@ import {
   getDominantPollutant,
   getStationDisplayName,
 } from '../../utils/airQualityScale'
-import { getReferenceTimestamp, isStationEligible } from '../../hooks/useHealthRisk'
+import {
+  getMeasurementPollutants,
+  getEligibleStations
+} from '../../utils/measurementRules'
 import { ROUTES } from '../../constants/routes'
 
 export default function GuidanceCard({ stations, role }) {
   if (role !== 'CITIZEN' && role !== 'ADMIN') return null
 
   const list = Array.isArray(stations) ? stations : []
-  const referenceTs = getReferenceTimestamp(list)
-  const eligibleStations = list.filter((s) => isStationEligible(s, referenceTs))
+  const eligibleStations = getEligibleStations(list)
 
   if (eligibleStations.length === 0) {
     return (
@@ -43,7 +45,7 @@ export default function GuidanceCard({ stations, role }) {
   const goodStations = []
 
   for (const st of eligibleStations) {
-    const dom = getDominantPollutant(st.sensors)
+    const dom = getDominantPollutant(getMeasurementPollutants(st))
     if (dom.ratio > maxRatio) {
       maxRatio = dom.ratio
       dominantKey = dom.key
@@ -70,7 +72,7 @@ export default function GuidanceCard({ stations, role }) {
 
   const totalCount = eligibleStations.length
   const isLocalized =
-    elevatedStations.length > 0 && elevatedStations.length < totalCount
+    elevatedStations.length > 0 && elevatedStations.length < totalCount / 2
 
   const levelInfo = classifyRatio(maxRatio)
   const isAdmin = role === 'ADMIN'

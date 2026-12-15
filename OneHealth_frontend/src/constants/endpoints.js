@@ -6,7 +6,6 @@ const DATA_SERVICE_BASE = getEnv('VITE_DATA_SERVICE_URL') || 'http://localhost:8
 const ML_INFERENCE_BASE = getEnv('VITE_ML_INFERENCE_URL') || 'http://localhost:8005'
 const NOTIFICATION_SERVICE_BASE = getEnv('VITE_NOTIFICATION_SERVICE_URL') || 'http://localhost:8006'
 
-
 export const ENDPOINTS = {
   sensors: {
     list: `${SENSOR_STATUS_BASE}/sensors/status`,
@@ -38,5 +37,8 @@ export const ENDPOINTS = {
     list: `${NOTIFICATION_SERVICE_BASE}/notifications`,
     health: `${NOTIFICATION_SERVICE_BASE}/health`,
   },
+  mqtt: {
+    health: `/emqx-status`
+  }
 
 }

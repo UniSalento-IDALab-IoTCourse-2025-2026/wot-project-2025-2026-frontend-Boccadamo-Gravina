@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { MapPin, RotateCcw, X } from 'lucide-react'
-
-const LECCE_CENTER = [40.3515, 18.175]
+import { LECCE_CENTER } from '../../../hooks/useLeafletIdwMap'
 
 function parseCoord(val) {
   if (val === '' || val == null || String(val).trim() === '') return null

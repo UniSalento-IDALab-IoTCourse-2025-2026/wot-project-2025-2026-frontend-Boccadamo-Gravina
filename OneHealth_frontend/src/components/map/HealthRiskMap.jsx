@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { BrainCircuit } from 'lucide-react'
 import { classifyRiskScore, getStationDisplayName } from '../../utils/airQualityScale'
+import { getMeasurementPollutants } from '../../utils/measurementRules'
 import { useLeafletIdwMap } from '../../hooks/useLeafletIdwMap'
 
 const LEGEND_ITEMS = [
@@ -23,7 +24,7 @@ export default function HealthRiskMap({
 
   const getStationValue = useCallback(
     (station) => {
-      if (!station.sensors) return null
+      if (!getMeasurementPollutants(station)) return null
       return scoresByStation[station.device_id]?.score ?? null
     },
     [scoresByStation]

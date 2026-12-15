@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { BrainCircuit } from 'lucide-react'
 import { classifyRiskScore, getStationDisplayName } from '../../utils/airQualityScale'
-import { getMeasurementPollutants } from '../../utils/measurementRules'
+import { getMeasurementPollutants, EXPIRING_LABEL } from '../../utils/measurementRules'
 import { useLeafletIdwMap } from '../../hooks/useLeafletIdwMap'
 
 const LEGEND_ITEMS = [
@@ -42,7 +42,7 @@ export default function HealthRiskMap({
 
     const tooltipBody = isActive
       ? `Health Risk Score: <strong>${value}/100</strong> (${info.label})`
-      : 'Esclusa da mappa IDW (dato &gt; 3h o sensori incompleti)'
+      : `Esclusa da mappa IDW (dato &gt; ${EXPIRING_LABEL} o sensori incompleti)`
 
     return {
       isActive,

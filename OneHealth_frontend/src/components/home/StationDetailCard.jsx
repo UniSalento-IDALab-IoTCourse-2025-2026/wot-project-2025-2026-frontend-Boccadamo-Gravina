@@ -6,6 +6,7 @@ import {
   getMeasurementPollutants,
   getMeasurementTimestamp,
   MEASUREMENTS_EXPIRING_MS,
+  EXPIRING_LABEL,
 } from '../../utils/measurementRules'
 
 function formatLastSeen(lastSeen, referenceTs) {
@@ -134,7 +135,7 @@ export default function StationDetailCard({
           <p className="text-[11px] text-ink-2">{lastSeenInfo.formatted}</p>
           {lastSeenInfo.isStale && (
             <p className="text-[11px] font-medium text-ink">
-              Postazione non idonea al calcolo IDW/ML (scarto oltre 3h dalla misura più recente).
+              Postazione non idonea al calcolo IDW/ML (scarto oltre {EXPIRING_LABEL} dalla misura più recente).
             </p>
           )}
         </div>

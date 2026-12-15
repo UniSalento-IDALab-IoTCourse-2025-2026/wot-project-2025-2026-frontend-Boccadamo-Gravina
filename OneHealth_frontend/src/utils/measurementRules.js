@@ -2,6 +2,19 @@ import { POLLUTANTS } from '../constants/pollutants'
 
 export const MEASUREMENTS_EXPIRING_MS = 3 * 60 * 60 * 1000 // 3 ore di differenza dall'ultima misurazione prima di risultare obsoleta
 
+const totalMinutesExpiring = Math.floor(MEASUREMENTS_EXPIRING_MS / 60000)
+const hoursExpiring = Math.floor(totalMinutesExpiring / 60)
+const minutesExpiring = totalMinutesExpiring % 60
+
+let labelExpiring
+if (hoursExpiring === 0) {
+  labelExpiring = `${minutesExpiring}m`
+} else {
+  labelExpiring = `${hoursExpiring}h ${minutesExpiring}m`
+}
+
+export const EXPIRING_LABEL = labelExpiring
+
 export function getMeasurementCoords(station) {
   const lat = station?.latestMeasurement?.coords?.lat
   const lon = station?.latestMeasurement?.coords?.lon

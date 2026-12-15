@@ -105,7 +105,7 @@ function buildNetworkStats(sensorsList, stations) {
   }
 }
 
-export function useLatestMeasurements(isAuthenticated = false) {
+export function useLatestMeasurements(isAdmin = false) {
   const [stations, setStations] = useState([])
   const [networkStats, setNetworkStats] = useState({ total: 0, online: 0, source: 'measurements' })
   const [loading, setLoading] = useState(false)
@@ -121,10 +121,10 @@ export function useLatestMeasurements(isAuthenticated = false) {
       const [measRes, labelsRes, sensorsRes, ewmaRes] = await Promise.all([
         axiosInstance.get(ENDPOINTS.data.measurementsLatest, publicConfig),
         axiosInstance.get(ENDPOINTS.sensors.labels, publicConfig).catch(() => ({ data: { labels: {} } })),
-        isAuthenticated
+        isAdmin
           ? axiosInstance.get(ENDPOINTS.sensors.list).catch(() => ({ data: { sensors: [] } }))
           : Promise.resolve({ data: { sensors: [] } }),
-        isAuthenticated
+        isAdmin
           ? axiosInstance.get(ENDPOINTS.anomalies.status).catch(() => ({ data: { devices: {} } }))
           : Promise.resolve({ data: { devices: {} } }),
       ])
@@ -154,7 +154,7 @@ export function useLatestMeasurements(isAuthenticated = false) {
     } finally {
       setLoading(false)
     }
-  }, [isAuthenticated])
+  }, [isAdmin])
 
   useEffect(() => {
     fetchLatest()

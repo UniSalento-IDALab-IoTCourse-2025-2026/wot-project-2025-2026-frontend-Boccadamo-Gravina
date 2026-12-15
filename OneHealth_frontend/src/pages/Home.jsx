@@ -30,7 +30,7 @@ export default function Home() {
     loading: measurementsLoading,
     error: measurementsError,
     refresh: refreshMeasurements,
-  } = useLatestMeasurements(isAuthenticated)
+  } = useLatestMeasurements(isAdmin)
 
   const referenceTs = useMemo(() => getReferenceTimestamp(stations), [stations])
 

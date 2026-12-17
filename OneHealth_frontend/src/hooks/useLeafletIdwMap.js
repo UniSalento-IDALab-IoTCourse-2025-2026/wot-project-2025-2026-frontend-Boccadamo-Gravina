@@ -169,7 +169,7 @@ export function useLeafletIdwMap({
 
       const marker = L.circleMarker([coords.lat, coords.lon], {
         radius: isSelected ? 11 : 8,
-        fillColor: isActive ? fillColor : '#8d99ae',
+        fillColor: isActive ? fillColor : '#dad6d6',
         color: isSelected ? '#18261f' : '#fdfcf9',
         weight: isSelected ? 3 : 2,
         opacity: 1,

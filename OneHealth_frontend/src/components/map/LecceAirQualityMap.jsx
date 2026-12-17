@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import { POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
 import { classifyRatio, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
 import {

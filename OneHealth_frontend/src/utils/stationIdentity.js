@@ -1,3 +1,5 @@
+import { normalizeText } from "./normalizers"
+
 const COINCIDENCE_TOLERANCE_METERS = 35
 
 function toValidCoordPair(coords) {
@@ -28,19 +30,14 @@ function areCoordsCoincident(currentCoords, measurementCoords, toleranceMeters =
 
 export function resolveStationName(raw, fallbackLabel = null) {
   if (raw && typeof raw === 'object') {
-    const candidates = [raw.label, fallbackLabel]
-    for (const candidate of candidates) {
-      if (typeof candidate === 'string' && candidate.trim().length > 0) {
-        return candidate.trim()
-      }
-    }
-    return raw.device_id || 'Postazione'
+    return (
+      normalizeText(raw.label) ??
+      normalizeText(fallbackLabel) ??
+      (raw.device_id || 'Postazione')
+    )
   }
 
-  if (typeof fallbackLabel === 'string' && fallbackLabel.trim().length > 0) {
-    return fallbackLabel.trim()
-  }
-  return 'Postazione'
+  return normalizeText(fallbackLabel) ?? 'Postazione'
 }
 
 export function getMeasurementDisplayName({
@@ -49,10 +46,7 @@ export function getMeasurementDisplayName({
   currentCoords,
   measurementCoords,
 }) {
-  const cleanLabel =
-    typeof currentLabel === 'string' && currentLabel.trim().length > 0
-      ? currentLabel.trim()
-      : null
+  const cleanLabel = normalizeText(currentLabel)
 
   if (!cleanLabel) return deviceId
   if (!areCoordsCoincident(currentCoords, measurementCoords)) {

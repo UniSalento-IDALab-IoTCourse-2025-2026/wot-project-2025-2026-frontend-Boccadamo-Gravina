@@ -1,12 +1,14 @@
 import { POLLUTANT_META } from '../constants/pollutants'
+import { normalizeText } from './normalizers'
 
 export function getStationDisplayName(station) {
   if (!station) return 'Postazione'
-  const candidate = station.displayName || station.label // forse label si può togliere
-  if (typeof candidate === 'string' && candidate.trim().length > 0) {
-    return candidate.trim()
-  }
-  return station.device_id || 'Postazione'
+  
+  return (
+    normalizeText(station.displayName) ??
+    normalizeText(station.label) ?? // forse label si può togliere
+    (station.device_id || 'Postazione')
+  )
 }
 
 export function getPollutantRatio(pollutant, value) {

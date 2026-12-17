@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Lock, Radio, RefreshCw } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useLatestMeasurements } from '../hooks/useLatestMeasurements'
+import { useSensorStatus } from '../hooks/useSensorStatus'
 import { useHealthRisk } from '../hooks/useHealthRisk'
 import {
   getMeasurementCoords,
   getReferenceTimestamp,
   isStationEligibleForPollutant,
 } from '../utils/measurementRules'
+import { getMeasurementDisplayName, resolveStationName } from '../utils/stationIdentity'
 import LecceAirQualityMap from '../components/map/LecceAirQualityMap'
 import HealthRiskMap from '../components/map/HealthRiskMap'
 import StationDetailCard from '../components/home/StationDetailCard'
@@ -24,13 +26,62 @@ export default function Home() {
   const isCitizen = role === 'CITIZEN'
   const canSeeHealthLayer = isAdmin || isCitizen
 
+  // Misure pubbliche (sempre attive per tutti)
   const {
-    stations,
-    networkStats,
+    stations: publicStations,
     loading: measurementsLoading,
     error: measurementsError,
     refresh: refreshMeasurements,
-  } = useLatestMeasurements(isAdmin)
+  } = useLatestMeasurements()
+
+  // Stato flotta dispositivi ed EWMA (attivo solo per ADMIN)
+  const {
+    devices: fleetDevices,
+    networkStats,
+    fetchSensors: refreshFleet,
+  } = useSensorStatus({ autoFetch: isAdmin })
+
+  // Unione dati misure + flotta solo per ADMIN
+  const stations = useMemo(() => {
+    if (!isAdmin || fleetDevices.length === 0) return publicStations
+
+    const fleetById = new Map(fleetDevices.map((d) => [d.device_id, d]))
+
+    return publicStations.map((st) => {
+      const meta = fleetById.get(st.device_id)
+      if (!meta) return st
+
+      const currentCoords =
+        meta.lat != null && meta.lon != null ? { lat: meta.lat, lon: meta.lon } : null
+      const currentLabel = resolveStationName({ label: meta.station_name }, st.currentLabel)
+
+      // Mostra la label attuale solo se le coordinate coincidono, altrimenti usa il device_id
+      // Questo controllo può essere fatto solo per gli admin, gli altri utenti vedono sempre la label
+      const displayName = currentCoords
+        ? getMeasurementDisplayName({
+            deviceId: st.device_id,
+            currentLabel,
+            currentCoords,
+            measurementCoords: st.latestMeasurement?.coords,
+          })
+        : currentLabel || st.device_id
+
+      return {
+        ...st,
+        displayName,
+        currentLabel,
+        device: {
+          status: meta.status,
+          currentCoords,
+          batteryLevel: meta.battery_level,
+          firmwareVersion: meta.firmware_version,
+          ewmaState: meta.ewma?.phase || 'INACTIVE',
+          ewmaSamples: meta.ewma?.samples_seen ?? 0,
+          lastSeen: meta.last_seen,
+        },
+      }
+    })
+  }, [isAdmin, publicStations, fleetDevices])
 
   const referenceTs = useMemo(() => getReferenceTimestamp(stations), [stations])
 
@@ -62,6 +113,11 @@ export default function Home() {
     [validStations, selectedStationId]
   )
 
+  const handleRefreshAll = () => {
+    refreshMeasurements()
+    if (isAdmin) refreshFleet()
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       <section className="bg-surface border border-line rounded-[var(--radius-xl2)] p-5 sm:p-6 shadow-[var(--shadow-card-sm)] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -86,7 +142,7 @@ export default function Home() {
             )}
             <button
               type="button"
-              onClick={refreshMeasurements}
+              onClick={handleRefreshAll}
               className="inline-flex items-center gap-1 text-primary hover:underline font-medium cursor-pointer"
             >
               <RefreshCw size={12} /> Aggiorna

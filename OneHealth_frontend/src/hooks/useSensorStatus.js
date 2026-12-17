@@ -1,65 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import axiosInstance from '../services/axiosInstance'
 import { ENDPOINTS } from '../constants/endpoints'
+import { normalizeFleetDevice } from '../utils/normalizers'
 
-function normalizeSensorsHealth(rawHealth) {
-  if (!rawHealth || typeof rawHealth !== 'object') {
-    return { entries: [], overall: 'UNKNOWN' }
-  }
-
-  const entries = Object.entries(rawHealth).map(([sensorKey, state]) => {
-    const normalizedState = String(state ?? 'UNKNOWN').toUpperCase()
-    const isOk = normalizedState === 'OK'
-    return {
-      key: sensorKey,
-      rawState: String(state ?? 'UNKNOWN'),
-      isOk,
-    }
-  })
-
-  if (entries.length === 0) {
-    return { entries: [], overall: 'UNKNOWN' }
-  }
-
-  const allOk = entries.every((e) => e.isOk)
-  return {
-    entries,
-    overall: allOk ? 'OK' : 'DAMAGED',
-  }
-}
-
-function normalizeSensor(item) {
-  const rawStatus = String(item.status || '').toUpperCase()
-  const isUp = rawStatus === 'UP'
-  const parsedHealth = normalizeSensorsHealth(item.sensors_health)
-
-  return {
-    device_id: item.device_id,
-    station_name: item.label,
-    status: isUp ? 'ONLINE' : 'OFFLINE',
-    rawStatus: rawStatus || (isUp ? 'UP' : 'DOWN'),
-    offline_reason: isUp ? null : item.offline_reason || null,
-    lat: typeof item.lat === 'number' ? item.lat : item.lat ?? null,
-    lon: typeof item.lon === 'number' ? item.lon : item.lon ?? null,
-    location_updated_at: item.location_updated_at ?? null,
-    last_seen: item.last_seen ?? null,
-    updated_at: item.updated_at ?? null,
-    battery_level: item.battery_level ?? null,
-    firmware_version: item.firmware_version ?? null,
-    sensors_health: item.sensors_health ?? null,
-    sensorsHealthEntries: parsedHealth.entries,
-    sensorsHealthOverall: parsedHealth.overall,
-    ewma: item.ewma ?? {
-      phase: 'ACTIVE',
-      samples_seen: null,
-      warmup_target: 15,
-      last_reset_at: null,
-      active_anomalies_count: 0,
-    },
-  }
-}
-
-export function useSensorStatus() {
+export function useSensorStatus({ autoFetch = false } = {}) {
   const [devices, setDevices] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -70,51 +14,19 @@ export function useSensorStatus() {
     setLoading(true)
     setError(null)
     try {
-      const { data } = await axiosInstance.get(ENDPOINTS.sensors.list)
-      const list = Array.isArray(data?.sensors) ? data.sensors : []
+      const [sensorsRes, ewmaRes] = await Promise.all([
+        axiosInstance.get(ENDPOINTS.sensors.list),
+        axiosInstance.get(ENDPOINTS.anomalies.status).catch(() => ({ data: { devices: {} } })),
+      ])
 
-      let ewmaMap = {}
-      try {
-        const { data: ewmaRes } = await axiosInstance.get(ENDPOINTS.anomalies.status)
-        ewmaMap = ewmaRes?.devices || {}
-      } catch {
-        ewmaMap = {}
-      }
+      const list = Array.isArray(sensorsRes?.data?.sensors) ? sensorsRes.data.sensors : []
+      const ewmaMap = ewmaRes?.data?.devices || {}
 
       setDevices((prev) => {
         const prevById = new Map(prev.map((d) => [d.device_id, d]))
-        return list.map((raw) => {
-          const base = normalizeSensor(raw)
-          const existing = prevById.get(base.device_id)
-          const remoteEwma = ewmaMap[base.device_id]
-
-          const nextEwma = remoteEwma
-            ? {
-                phase: remoteEwma.phase || 'WARMUP',
-                samples_seen: remoteEwma.samples_seen ?? 0,
-                warmup_target: remoteEwma.warmup_target ?? 15,
-                last_reset_at:
-                  remoteEwma.samples_seen === 0
-                    ? existing?.ewma?.last_reset_at || 'Resettata'
-                    : existing?.ewma?.last_reset_at || null,
-                active_anomalies_count: existing?.ewma?.active_anomalies_count ?? 0,
-                metrics: remoteEwma.metrics || {},
-              }
-            : {
-                phase: 'WARMUP',
-                samples_seen: 0,
-                warmup_target: 15,
-                last_reset_at: existing?.ewma?.last_reset_at || null,
-                active_anomalies_count: existing?.ewma?.active_anomalies_count ?? 0,
-              }
-
-          return {
-            ...base,
-            station_name:
-              raw.label || existing?.station_name,
-            ewma: nextEwma,
-          }
-        })
+        return list.map((raw) =>
+          normalizeFleetDevice(raw, ewmaMap[raw.device_id], prevById.get(raw.device_id))
+        )
       })
     } catch (err) {
       const msg =
@@ -126,6 +38,20 @@ export function useSensorStatus() {
       setLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    if (autoFetch) {
+      fetchSensors()
+    }
+  }, [autoFetch, fetchSensors])
+
+  const networkStats = useMemo(
+    () => ({
+      total: devices.length,
+      online: devices.filter((d) => d.status === 'ONLINE').length,
+    }),
+    [devices]
+  )
 
   const saveSensorLocation = useCallback(async (deviceId, { lat, lon, station_name }) => {
     setSavingId(deviceId)
@@ -186,6 +112,7 @@ export function useSensorStatus() {
                     second: '2-digit',
                   }),
                   active_anomalies_count: 0,
+                  metrics: {},
                 },
               }
             : d
@@ -213,6 +140,7 @@ export function useSensorStatus() {
 
   return {
     devices,
+    networkStats,
     loading,
     error,
     savingId,

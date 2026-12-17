@@ -1,4 +1,5 @@
 import { POLLUTANTS } from '../constants/pollutants'
+import { normalizeCoords } from './normalizers'
 
 export const MEASUREMENTS_EXPIRING_MS = 3 * 60 * 60 * 1000 // 3 ore di differenza dall'ultima misurazione prima di risultare obsoleta
 
@@ -18,11 +19,7 @@ export const EXPIRING_LABEL = labelExpiring
 export function getMeasurementCoords(station) {
   const lat = station?.latestMeasurement?.coords?.lat
   const lon = station?.latestMeasurement?.coords?.lon
-  if (lat == null || lon == null) return null
-  const numLat = Number(lat)
-  const numLon = Number(lon)
-  if (!Number.isFinite(numLat) || !Number.isFinite(numLon)) return null
-  return { lat: numLat, lon: numLon }
+  return normalizeCoords(lat, lon)
 }
 
 export function getMeasurementTimestamp(station) {

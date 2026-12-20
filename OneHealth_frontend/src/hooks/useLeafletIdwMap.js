@@ -18,10 +18,13 @@ export function useLeafletIdwMap({
   getMarkerPresentation,    // (station, { eligible, hasVal, value, isSelected }) => { isActive, fillColor, tooltipHtml }
   isStationEligibleFn = isStationEligible, // (station, referenceTs) => boolean
   idwOptions = { power: 1.4, maxRadius: 7.5, cellSize: 4 },
+  onMapClick,               // opzionale: ({ lat, lon }) => void, click su un punto libero della mappa
+  overlays,                 // opzionale: [{ key, lat, lon, radiusM?, style, tooltipHtml?, onClick? }]
 }) {
   const mapRef = useRef(null)
   const canvasLayerRef = useRef(null)
   const markersLayerRef = useRef(null)
+  const overlaysLayerRef = useRef(null)
   const configRef = useRef({})
 
   configRef.current = {
@@ -35,7 +38,10 @@ export function useLeafletIdwMap({
     getMarkerPresentation,
     isStationEligibleFn,
     idwOptions,
+    onMapClick,
   }
+
+  const hasMapClick = typeof onMapClick === 'function'
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -51,8 +57,16 @@ export function useLeafletIdwMap({
       maxZoom: 18,
     }).addTo(map)
 
+    // Overlay opzionali (es. aree d'influenza What-If)
+    const overlaysGroup = L.layerGroup().addTo(map)
+    overlaysLayerRef.current = overlaysGroup
+
     const markersGroup = L.layerGroup().addTo(map)
     markersLayerRef.current = markersGroup
+
+    map.on('click', (e) => {
+      configRef.current.onMapClick?.({ lat: e.latlng.lat, lon: e.latlng.lng })
+    })
 
     const CanvasIdwLayer = L.Layer.extend({
       onAdd(leafletMap) {
@@ -137,8 +151,41 @@ export function useLeafletIdwMap({
       mapRef.current = null
       canvasLayerRef.current = null
       markersLayerRef.current = null
+      overlaysLayerRef.current = null
     }
   }, [containerRef])
+
+  // Cursore a mirino quando il click sulla mappa ha un effetto
+  useEffect(() => {
+    const container = mapRef.current?.getContainer()
+    if (!container) return
+    container.style.cursor = hasMapClick ? 'crosshair' : ''
+  }, [hasMapClick])
+
+  useEffect(() => {
+    const group = overlaysLayerRef.current
+    if (!group) return
+    group.clearLayers()
+
+    for (const ov of Array.isArray(overlays) ? overlays : []) {
+      const clickable = typeof ov.onClick === 'function'
+      const options = {
+        ...ov.style,
+        interactive: clickable || Boolean(ov.tooltipHtml),
+        bubblingMouseEvents: false,
+      }
+      const layer =
+        ov.radiusM != null
+          ? L.circle([ov.lat, ov.lon], { ...options, radius: ov.radiusM })
+          : L.circleMarker([ov.lat, ov.lon], options)
+
+      if (ov.tooltipHtml) layer.bindTooltip(ov.tooltipHtml, { direction: 'top' })
+      if (clickable) layer.on('click', () => ov.onClick())
+      layer.addTo(group)
+      // Le aree vanno sotto ai marker (stazioni e centri), che restano cliccabili
+      if (ov.radiusM != null) layer.bringToBack()
+    }
+  }, [overlays])
 
   useEffect(() => {
     canvasLayerRef.current?.redraw()
@@ -174,6 +221,7 @@ export function useLeafletIdwMap({
         weight: isSelected ? 3 : 2,
         opacity: 1,
         fillOpacity: isActive ? 0.95 : 0.55,
+        bubblingMouseEvents: false, // il click su una stazione non arriva a onMapClick
       })
 
       marker.bindTooltip(tooltipHtml, { direction: 'top' })

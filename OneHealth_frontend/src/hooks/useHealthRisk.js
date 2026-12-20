@@ -7,9 +7,9 @@ import {
   parseValidPollutant,
 } from '../utils/measurementRules'
 
-const DEFAULT_DALY_CAP = 1500
+export const DEFAULT_DALY_CAP = 1500
 
-function normalizeDalyToScore(totalDaly, dalyCap = DEFAULT_DALY_CAP) {
+export function normalizeDalyToScore(totalDaly, dalyCap = DEFAULT_DALY_CAP) {
   const val = Number(totalDaly)
   if (!Number.isFinite(val) || val <= 0) return 0
   const ratio = val / Math.max(dalyCap, 1e-9)

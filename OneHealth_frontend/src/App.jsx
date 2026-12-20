@@ -11,7 +11,7 @@ import Page403 from './pages/Page403'
 import Page404 from './pages/Page404'
 
 const QuestionnairePage = lazy(() => import('./pages/citizen/QuestionnairePage'))
-// const WhatIfPage = lazy(() => import('./pages/WhatIfPage'))
+const WhatIfPage = lazy(() => import('./pages/WhatIfPage'))
 const SensorsAdminPage = lazy(() => import('./pages/admin/SensorsAdminPage'))
 const ServicesAdminPage = lazy(() => import('./pages/admin/ServicesAdminPage'))
 // const NotificationsAdminPage = lazy(() => import('./pages/admin/NotificationsAdminPage'))
@@ -36,8 +36,8 @@ export default function App() {
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
             <Route path={ROUTES.admin.sensors} element={<SensorsAdminPage />} />            
             <Route path={ROUTES.admin.services} element={<ServicesAdminPage />} />
-            {/* <Route path={ROUTES.whatIf} element={<WhatIfPage />} />
-            <Route path={ROUTES.admin.notifications} element={<NotificationsAdminPage />} /> */}
+            <Route path={ROUTES.whatIf} element={<WhatIfPage />} />
+            {/* <Route path={ROUTES.admin.notifications} element={<NotificationsAdminPage />} /> */}
             <Route path={ROUTES.admin.history} element={<HistoryAdminPage />} />
           </Route>
 

@@ -34,14 +34,17 @@ export function useWhatIfSimulation(stations, interventions) {
   // finché non coincide con `rows` la simulazione è in corso (e si mostra il risultato precedente)
   const [result, setResult] = useState({ forRows: null, risk: {}, error: null })
 
+  // Al modello ML vanno solo le stazioni con tutti e 4 gli inquinanti (stessa regola della Home)
+  const riskRows = useMemo(() => rows.filter((r) => r.riskEligible), [rows])
+
   useEffect(() => {
-    if (rows.length === 0) return undefined
+    if (riskRows.length === 0) return undefined
 
     const controller = new AbortController()
 
     const timer = setTimeout(async () => {
       const items = []
-      for (const r of rows) {
+      for (const r of riskRows) {
         items.push({ station_id: `${r.device_id}${BASE_SUFFIX}`, ...r.baseline })
         items.push({ station_id: `${r.device_id}${SIM_SUFFIX}`, ...r.scenario })
       }
@@ -69,12 +72,12 @@ export function useWhatIfSimulation(stations, interventions) {
           if (!next[key].baseline || !next[key].scenario) delete next[key]
         }
 
-        setResult({ forRows: rows, risk: next, error: null })
+        setResult({ forRows: riskRows, risk: next, error: null })
       } catch (err) {
         if (controller.signal.aborted || err?.code === 'ERR_CANCELED') return
         const message =
           err?.response?.data?.detail || err.message || 'Errore nel calcolo della simulazione'
-        setResult((prev) => ({ forRows: rows, risk: prev.risk, error: message }))
+        setResult((prev) => ({ forRows: riskRows, risk: prev.risk, error: message }))
       }
     }, DEBOUNCE_MS)
 
@@ -82,14 +85,14 @@ export function useWhatIfSimulation(stations, interventions) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [rows])
+  }, [riskRows])
 
-  const hasRows = rows.length > 0
+  const hasRiskRows = riskRows.length > 0
 
   return {
     rows,
-    risk: hasRows ? result.risk : {},
-    loading: hasRows && result.forRows !== rows,
-    error: hasRows ? result.error : null,
+    risk: hasRiskRows ? result.risk : {},
+    loading: hasRiskRows && result.forRows !== riskRows,
+    error: hasRiskRows ? result.error : null,
   }
 }

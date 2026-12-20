@@ -90,6 +90,16 @@ export function isStationEligible(
   )
 }
 
+// restituisce le stazioni con coordinate valide, misura recente e almeno un inquinante valido
+// (usata dal What-If: le stazioni incomplete partecipano solo per gli inquinanti che misurano)
+export function getStationsWithAnyPollutant(stations, maxAgeMs = MEASUREMENTS_EXPIRING_MS) {
+  const list = Array.isArray(stations) ? stations : []
+  const referenceTs = getReferenceTimestamp(list)
+  return list.filter((s) =>
+    POLLUTANTS.some((key) => isStationEligibleForPollutant(s, key, referenceTs, maxAgeMs))
+  )
+}
+
 // restituisce tutte le stazioni per cui isStationEligible
 export function getEligibleStations(stations, maxAgeMs = MEASUREMENTS_EXPIRING_MS) {
   const list = Array.isArray(stations) ? stations : []

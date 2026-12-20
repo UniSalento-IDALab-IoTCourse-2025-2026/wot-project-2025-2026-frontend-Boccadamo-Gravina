@@ -17,22 +17,22 @@ export function gaussianWeight(distKm, sigmaKm) {
   return Math.exp(-(distKm * distKm) / (2 * sigmaKm * sigmaKm))
 }
 
-// Riduzioni effettive (0–1) di un intervento al centro, già scalate per l'intensità
-export function getInterventionReductions(intervention) {
+// Variazioni effettive di un intervento al centro (negativa = riduzione), già scalate per l'intensità
+export function getInterventionChanges(intervention) {
   const type = INTERVENTION_TYPES_BY_ID[intervention.typeId]
-  const base = type?.editable ? intervention.reductions : type?.reductions
+  const base = type?.editable ? intervention.changes : type?.changes
   const intensity = Math.min(1, Math.max(0, Number(intervention.intensity ?? 1)))
   const out = {}
   for (const key of POLLUTANTS) {
-    const r = Number(base?.[key] ?? 0)
-    out[key] = Math.min(1, Math.max(0, r)) * intensity
+    const c = Number(base?.[key] ?? 0)
+    out[key] = Math.max(-1, c) * intensity
   }
   return out
 }
 
 /**
- * Fattore residuo per inquinante in un punto: prodotto di (1 − r·w) su tutti gli interventi.
- * Combinando in modo moltiplicativo la riduzione totale non supera mai il 100%.
+ * Fattore moltiplicativo per inquinante in un punto: prodotto di (1 + c·w) su tutti gli interventi.
+ * Combinando in modo moltiplicativo le riduzioni non portano mai la concentrazione sotto zero.
  */
 export function computeFactorsAt(coords, interventions) {
   const factors = Object.fromEntries(POLLUTANTS.map((k) => [k, 1]))
@@ -42,9 +42,9 @@ export function computeFactorsAt(coords, interventions) {
     const w = gaussianWeight(distanceKm(coords.lat, coords.lon, iv.lat, iv.lon), iv.radiusKm)
     if (w < 1e-4) continue
     influences.push({ id: iv.id, weight: w })
-    const reductions = getInterventionReductions(iv)
+    const changes = getInterventionChanges(iv)
     for (const key of POLLUTANTS) {
-      factors[key] *= 1 - reductions[key] * w
+      factors[key] *= Math.max(0, 1 + changes[key] * w)
     }
   }
 
@@ -52,8 +52,9 @@ export function computeFactorsAt(coords, interventions) {
 }
 
 /**
- * Per ogni stazione (già idonea, con coordinate e 4 inquinanti validi) calcola
- * i valori prima e dopo gli interventi.
+ * Per ogni stazione (con coordinate valide, misura recente e almeno un inquinante valido)
+ * calcola i valori prima e dopo gli interventi. `riskEligible` = tutti e 4 gli inquinanti
+ * validi, requisito per entrare nel calcolo ML del rischio.
  */
 export function buildScenarioRows(stations, interventions) {
   return stations.map((st) => {
@@ -70,6 +71,7 @@ export function buildScenarioRows(stations, interventions) {
     }
 
     const maxWeight = influences.reduce((m, i) => Math.max(m, i.weight), 0)
+    const missingPollutants = POLLUTANTS.filter((key) => baseline[key] == null)
 
     return {
       device_id: st.device_id,
@@ -80,8 +82,36 @@ export function buildScenarioRows(stations, interventions) {
       factors,
       influences,
       isInfluenced: maxWeight >= INFLUENCE_THRESHOLD,
+      missingPollutants,
+      riskEligible: missingPollutants.length === 0,
     }
   })
+}
+
+/**
+ * Composizione dei DALY per inquinante (quota % del totale) per una o più voci di rischio
+ * ({ totalDaly, dalys }). Con più voci somma i DALY, così si ottiene la composizione della rete.
+ */
+export function buildDalyBreakdown(entries) {
+  const totals = Object.fromEntries(POLLUTANTS.map((k) => [k, 0]))
+  let total = 0
+  for (const e of entries) {
+    for (const key of POLLUTANTS) {
+      const v = Number(e?.dalys?.[key])
+      if (Number.isFinite(v)) {
+        totals[key] += v
+        total += v
+      }
+    }
+  }
+  return {
+    total,
+    items: POLLUTANTS.map((key) => ({
+      key,
+      daly: totals[key],
+      share: total > 0 ? (totals[key] / total) * 100 : 0,
+    })),
+  }
 }
 
 // Variazione percentuale (dopo − prima) / prima; null se non calcolabile
@@ -137,6 +167,7 @@ export function summarizeScenario(rows, risk, classify) {
 
   return {
     stationsTotal: rows.length,
+    stationsRiskEligible: rows.filter((r) => r.riskEligible).length,
     stationsInfluenced: rows.filter((r) => r.isInfluenced).length,
     meanScoreBefore: mean(baselineScores),
     meanScoreAfter: mean(scenarioScores),

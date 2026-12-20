@@ -87,6 +87,17 @@ export default function WhatIfMap({
     [rowsById, risk, metric]
   )
 
+  // Una stazione entra nell'IDW se ha il dato della metrica scelta: per il rischio servono
+  // tutti i sensori, per un inquinante basta quel sensore
+  const isStationEligibleFn = useCallback(
+    (station) => {
+      const row = rowsById.get(station.device_id)
+      if (!row) return false
+      return metric === 'risk' ? row.riskEligible : row.baseline[metric] != null
+    },
+    [rowsById, metric]
+  )
+
   const getStationValue = useCallback(
     (station) => {
       const { before, after } = getPair(station)
@@ -120,16 +131,23 @@ export default function WhatIfMap({
       else fillColor = classifyRatio(getPollutantRatio(metric, value)).hex
 
       const influence = row?.isInfluenced
-        ? 'Influenzata dagli interventi'
+        ? 'Coinvolta dagli interventi'
         : '<em>Fuori dall’area degli interventi</em>'
+
+      const missing = row?.missingPollutants?.map((k) => POLLUTANT_META[k].label).join(', ')
+      let body
+      if (metric === 'risk' && row && !row.riskEligible) {
+        body = `<em>Esclusa dal rischio: sensori mancanti (${missing})</em>`
+      } else if (metric !== 'risk' && before == null) {
+        body = `<em>Sensore ${metricLabel} assente o non valido</em>`
+      } else {
+        body = `${metricLabel}: ${formatValue(metric, before)} → <strong>${formatValue(metric, after)}</strong> (${formatPct(pct)})`
+      }
 
       return {
         isActive: hasVal,
         fillColor,
-        tooltipHtml:
-          `<strong>${getStationDisplayName(station)}</strong><br/>` +
-          `${metricLabel}: ${formatValue(metric, before)} → <strong>${formatValue(metric, after)}</strong> (${formatPct(pct)})<br/>` +
-          influence,
+        tooltipHtml: `<strong>${getStationDisplayName(station)}</strong><br/>${body}<br/>${influence}`,
       }
     },
     [getPair, rowsById, metric, view]
@@ -169,7 +187,7 @@ export default function WhatIfMap({
           fillColor: color,
           fillOpacity: 1,
         },
-        tooltipHtml: `<strong>${type?.label ?? 'Intervento'}</strong><br/>σ ${iv.radiusKm.toFixed(1)} km · intensità ${Math.round(iv.intensity * 100)}%`,
+        tooltipHtml: `<strong>${type?.label ?? 'Intervento'}</strong><br/>Raggio ${iv.radiusKm.toFixed(1)} km · intensità ${Math.round(iv.intensity * 100)}%`,
         onClick: () => onSelectIntervention?.(iv.id),
       })
     }
@@ -185,6 +203,7 @@ export default function WhatIfMap({
     getStationValue,
     getIdwColor,
     getMarkerPresentation,
+    isStationEligibleFn,
     onMapClick,
     overlays,
   })
@@ -249,7 +268,7 @@ export default function WhatIfMap({
         ))}
         <span className="inline-flex items-center gap-1.5 text-slate-400">
           <span className="w-4 border-t border-dashed border-slate-400 inline-block" />
-          Cerchio pieno = σ, tratteggiato = 2σ
+          Cerchio pieno: effetto ~60% · tratteggiato: &lt; 15%
         </span>
       </div>
     </div>

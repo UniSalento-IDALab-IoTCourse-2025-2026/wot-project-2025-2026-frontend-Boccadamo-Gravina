@@ -1,24 +1,32 @@
 /**
  * Catalogo degli interventi urbani simulabili nella pagina What-If.
  *
- * `reductions` = riduzione relativa (0–1) della concentrazione di ogni inquinante
- * al centro dell'intervento, con intensità 100%. Allontanandosi dal centro l'effetto
- * decade con una gaussiana di deviazione standard `radiusKm` (vedi utils/whatIf.js).
+ * `changes` = variazione relativa della concentrazione di ogni inquinante al centro
+ * dell'intervento, con intensità 100%: negativa = riduzione (−0.3 = −30%),
+ * positiva = aumento (+0.15 = +15%). Allontanandosi dal centro l'effetto decade
+ * con una gaussiana di deviazione standard `radiusKm` (vedi utils/whatIf.js).
  *
  * I valori sono ordini di grandezza ricavati dalle fonti citate (misure reali di
- * interventi in altre città), arrotondati per difetto. Dove una fonte non dà un numero
- * per un inquinante il valore è marcato come stima in `estimated`.
+ * interventi in altre città), arrotondati verso un effetto più piccolo.
+ * `estimated` elenca gli inquinanti per cui la fonte non riporta un numero:
+ * lì il valore è una nostra stima, coerente con il tipo di intervento.
  */
+export const INTERVENTION_CATEGORIES = [
+  { id: 'improve', label: 'Interventi migliorativi' },
+  { id: 'worsen', label: 'Lavori e disagi (peggiorativi)' },
+]
+
 export const INTERVENTION_TYPES = [
   {
     id: 'ztl',
+    category: 'improve',
     label: 'ZTL / Zona a basse emissioni',
     shortLabel: 'ZTL',
     icon: 'Car',
     color: '#38bdf8',
     description:
       'Accesso limitato ai veicoli più inquinanti. Effetto forte su NO₂ (traffico), modesto sul particolato.',
-    reductions: { pm25: 0.05, no2: 0.3, o3: 0, pah: 0.1 },
+    changes: { pm25: -0.05, no2: -0.3, o3: 0, pah: -0.1 },
     estimated: ['pah'],
     defaultRadiusKm: 0.8,
     sources: [
@@ -38,13 +46,14 @@ export const INTERVENTION_TYPES = [
   },
   {
     id: 'bus',
+    category: 'improve',
     label: 'Corridoio bus elettrici / a basse emissioni',
     shortLabel: 'Bus elettrici',
     icon: 'Bus',
     color: '#a78bfa',
     description:
       'Sostituzione della flotta su una linea o un asse. Agisce quasi solo su NO₂, lungo il corridoio.',
-    reductions: { pm25: 0.03, no2: 0.25, o3: 0, pah: 0.05 },
+    changes: { pm25: -0.03, no2: -0.25, o3: 0, pah: -0.05 },
     estimated: ['pm25', 'pah'],
     defaultRadiusKm: 0.5,
     sources: [
@@ -56,13 +65,14 @@ export const INTERVENTION_TYPES = [
   },
   {
     id: 'green',
+    category: 'improve',
     label: 'Siepi e barriere verdi',
     shortLabel: 'Barriere verdi',
     icon: 'Trees',
     color: '#4ade80',
     description:
       'Siepi basse tra strada e pedoni. Trattengono il particolato, ma solo a poche decine di metri.',
-    reductions: { pm25: 0.1, no2: 0.05, o3: 0, pah: 0.15 },
+    changes: { pm25: -0.1, no2: -0.05, o3: 0, pah: -0.15 },
     estimated: ['no2', 'pah'],
     defaultRadiusKm: 0.2,
     sources: [
@@ -78,13 +88,14 @@ export const INTERVENTION_TYPES = [
   },
   {
     id: 'woodstove',
+    category: 'improve',
     label: 'Sostituzione stufe a legna / biomassa',
     shortLabel: 'Stufe a legna',
     icon: 'Flame',
     color: '#fb923c',
     description:
       'Incentivi e divieti sul riscaldamento a biomassa. Effetto ampio su particolato e IPA, nullo su NO₂.',
-    reductions: { pm25: 0.35, no2: 0, o3: 0, pah: 0.35 },
+    changes: { pm25: -0.35, no2: 0, o3: 0, pah: -0.35 },
     estimated: ['pah'],
     defaultRadiusKm: 2,
     sources: [
@@ -95,13 +106,57 @@ export const INTERVENTION_TYPES = [
     ],
   },
   {
+    id: 'construction',
+    category: 'worsen',
+    label: 'Cantiere / lavori edili o stradali',
+    shortLabel: 'Cantiere',
+    icon: 'HardHat',
+    color: '#facc15',
+    description:
+      'Polveri da scavi e demolizioni, scarichi dei mezzi da lavoro. Effetto molto locale, soprattutto sul particolato.',
+    changes: { pm25: 0.15, no2: 0.1, o3: 0, pah: 0.1 },
+    estimated: ['pm25', 'no2', 'pah'],
+    defaultRadiusKm: 0.3,
+    sources: [
+      {
+        label: 'Azarmi et al. (2016), Environ. Sci.: Processes Impacts: cantieri a Londra, PM10 ~2.2× nelle ore di lavoro, calo rapido con la distanza, effetto minore su PM2.5',
+        url: 'https://pubs.rsc.org/en/content/articlehtml/2016/em/c5em00549c',
+      },
+      {
+        label: 'Font et al. (2014), Sci. Total Environ.: allargamento stradale, emissioni PM10 ~3× il valore d’inventario',
+        url: 'https://kclpure.kcl.ac.uk/ws/files/124306368/1_s2.0_S0048969714010900_main.pdf',
+      },
+    ],
+  },
+  {
+    id: 'detour',
+    category: 'worsen',
+    label: 'Chiusura strada / deviazione del traffico',
+    shortLabel: 'Deviazione traffico',
+    icon: 'Construction',
+    color: '#f87171',
+    description:
+      'Piazza il punto sulle strade che ricevono il traffico deviato: più code e rallentamenti, quindi più NO₂.',
+    changes: { pm25: 0.02, no2: 0.05, o3: 0, pah: 0.03 },
+    estimated: ['pm25', 'pah'],
+    defaultRadiusKm: 0.6,
+    sources: [
+      {
+        label: 'Airparif (2017): chiusura delle rive della Senna, NO₂ fino a +5% sui percorsi alternativi',
+        url: 'https://airparif.fr/sites/default/files/document_publication/PR_Airparif_EN_VSB_040417.pdf',
+      },
+    ],
+  },
+  {
     id: 'custom',
+    category: 'improve',
     label: 'Personalizzato',
     shortLabel: 'Personalizzato',
     icon: 'SlidersHorizontal',
     color: '#f472b6',
-    description: 'Riduzioni libere per ogni inquinante.',
-    reductions: { pm25: 0.1, no2: 0.1, o3: 0, pah: 0.1 },
+    description:
+      'Scegli tu i parametri dell\'intervento.',
+    changes: { pm25: -0.1, no2: -0.1, o3: 0, pah: -0.1 },
     estimated: [],
     defaultRadiusKm: 1,
     editable: true,
@@ -114,6 +169,9 @@ export const INTERVENTION_TYPES_BY_ID = Object.fromEntries(
 )
 
 export const RADIUS_LIMITS_KM = { min: 0.1, max: 3, step: 0.1 }
+
+// Limiti degli slider del tipo "Personalizzato"
+export const CUSTOM_CHANGE_LIMITS = { min: -0.8, max: 1, step: 0.01 }
 
 // Sotto questo peso gaussiano una stazione è considerata non influenzata
 export const INFLUENCE_THRESHOLD = 0.05

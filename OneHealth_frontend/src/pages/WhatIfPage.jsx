@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Info, RefreshCw } from 'lucide-react'
+import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { useLatestMeasurements } from '../hooks/useLatestMeasurements'
 import { useWhatIfSimulation } from '../hooks/useWhatIfSimulation'
-import { getEligibleStations, getReferenceTimestamp, EXPIRING_LABEL } from '../utils/measurementRules'
+import { getStationsWithAnyPollutant, getReferenceTimestamp, EXPIRING_LABEL } from '../utils/measurementRules'
 import { classifyRiskScore } from '../utils/airQualityScale'
 import { summarizeScenario } from '../utils/whatIf'
 import { INFLUENCE_THRESHOLD, INTERVENTION_TYPES_BY_ID } from '../constants/interventions'
@@ -25,7 +25,9 @@ export default function WhatIfPage() {
   // la base del confronto resta ferma mentre si costruisce lo scenario.
   const { stations, loading: measurementsLoading, error: measurementsError, refresh } = useLatestMeasurements()
 
-  const eligibleStations = useMemo(() => getEligibleStations(stations), [stations])
+  // Anche le stazioni con sensori incompleti: contano per gli inquinanti che misurano,
+  // ma restano fuori dal calcolo del rischio (vedi riskEligible in utils/whatIf.js)
+  const eligibleStations = useMemo(() => getStationsWithAnyPollutant(stations), [stations])
   const referenceTs = useMemo(() => getReferenceTimestamp(stations), [stations])
 
   const [selectedTypeId, setSelectedTypeId] = useState('ztl')
@@ -67,7 +69,7 @@ export default function WhatIfPage() {
           lon,
           radiusKm: type.defaultRadiusKm,
           intensity: 1,
-          reductions: { ...type.reductions },
+          changes: { ...type.changes },
         },
       ])
       setSelectedInterventionId(id)
@@ -90,6 +92,7 @@ export default function WhatIfPage() {
   }, [])
 
   const handleSelectStation = useCallback((st) => setSelectedStationId(st.device_id), [])
+  const handleClearStation = useCallback(() => setSelectedStationId(null), [])
 
   const noStations = !measurementsLoading && eligibleStations.length === 0
 
@@ -101,13 +104,13 @@ export default function WhatIfPage() {
             Simulatore di interventi urbani
           </h1>
           <p className="text-sm text-slate-400 leading-relaxed">
-            Piazza uno o più interventi sulla mappa: le concentrazioni delle stazioni vicine vengono ridotte
-            in base alla distanza e il modello ML ricalcola DALY e Health Risk Score.
+            Piazza uno o più interventi sulla mappa, migliorativi o peggiorativi (es. cantieri): le concentrazioni
+            delle stazioni vicine cambiano in base alla distanza e il modello ML ricalcola DALY e Health Risk Score.
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs text-slate-400">
           <span>
-            Dati del {formatSnapshot(referenceTs)} · {eligibleStations.length}/{stations.length} stazioni idonee
+            Dati del {formatSnapshot(referenceTs)} · {eligibleStations.length}/{stations.length} stazioni attive
           </span>
           <button
             type="button"
@@ -130,7 +133,7 @@ export default function WhatIfPage() {
       {noStations && !measurementsError && (
         <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
           <AlertTriangle size={15} />
-          Nessuna stazione idonea (servono coordinate, tutti e 4 gli inquinanti e una misura entro {EXPIRING_LABEL}
+          Nessuna stazione attiva (servono coordinate, almeno un inquinante valido e una misura entro {EXPIRING_LABEL}
           dalla più recente). La simulazione non ha dati su cui lavorare.
         </div>
       )}
@@ -167,18 +170,18 @@ export default function WhatIfPage() {
             loading={simLoading}
           />
 
+          <ScenarioComparison
+            rows={rows}
+            risk={risk}
+            summary={summary}
+            selectedStationId={selectedStationId}
+            onSelectStation={handleSelectStation}
+            onClearStation={handleClearStation}
+            hasInterventions={interventions.length > 0}
+            error={simError}
+          />
         </div>
       </section>
-
-      <ScenarioComparison
-        rows={rows}
-        risk={risk}
-        summary={summary}
-        selectedStationId={selectedStationId}
-        onSelectStation={handleSelectStation}
-        hasInterventions={interventions.length > 0}
-        error={simError}
-      />
     </div>
   )
 }

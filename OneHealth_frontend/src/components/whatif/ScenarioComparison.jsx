@@ -60,8 +60,6 @@ export default function ScenarioComparison({
       Dopo: risk[r.device_id].scenario.score,
     }))
 
-  const partialCount = summary.stationsTotal - summary.stationsRiskEligible
-
   return (
     <section className="bg-slate-900 border border-slate-800 rounded-[var(--radius-xl2)] p-4 sm:p-5 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-2">

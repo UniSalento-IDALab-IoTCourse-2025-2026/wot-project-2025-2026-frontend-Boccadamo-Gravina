@@ -34,6 +34,15 @@ const DELTA_LEGEND = [
   { color: 'rgb(244, 63, 94)', label: 'Aumento' },
 ]
 
+// Il tooltip Leaflet interpreta HTML: il testo scritto dall'utente va reso innocuo
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
 // Scala divergente sulla variazione %: saturazione piena a ±30%
 function deltaRgba(pct) {
   if (pct == null || !Number.isFinite(pct)) return null
@@ -187,7 +196,10 @@ export default function WhatIfMap({
           fillColor: color,
           fillOpacity: 1,
         },
-        tooltipHtml: `<strong>${type?.label ?? 'Intervento'}</strong><br/>Raggio ${iv.radiusKm.toFixed(1)} km · intensità ${Math.round(iv.intensity * 100)}%`,
+        tooltipHtml:
+          `<strong>${type?.label ?? 'Intervento'}</strong>` +
+          (iv.description?.trim() ? `<br/><em>${escapeHtml(iv.description.trim())}</em>` : '') +
+          `<br/>Raggio ${iv.radiusKm.toFixed(1)} km - intensità ${Math.round(iv.intensity * 100)}%`,
         onClick: () => onSelectIntervention?.(iv.id),
       })
     }
@@ -268,7 +280,7 @@ export default function WhatIfMap({
         ))}
         <span className="inline-flex items-center gap-1.5 text-slate-400">
           <span className="w-4 border-t border-dashed border-slate-400 inline-block" />
-          Cerchio pieno: effetto ~60% · tratteggiato: &lt; 15%
+          Cerchio pieno: effetto ~60% - tratteggiato: &lt; 15%
         </span>
       </div>
     </div>

@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { AlertTriangle, FileDown, RefreshCw } from 'lucide-react'
 import { useLatestMeasurements } from '../hooks/useLatestMeasurements'
 import { useWhatIfSimulation } from '../hooks/useWhatIfSimulation'
 import { getStationsWithAnyPollutant, getReferenceTimestamp, EXPIRING_LABEL } from '../utils/measurementRules'
 import { classifyRiskScore } from '../utils/airQualityScale'
 import { summarizeScenario } from '../utils/whatIf'
+import { downloadWhatIfReport } from '../utils/whatIfReport'
 import { INFLUENCE_THRESHOLD, INTERVENTION_TYPES_BY_ID } from '../constants/interventions'
 import InterventionPanel from '../components/whatif/InterventionPanel'
 import WhatIfMap from '../components/whatif/WhatIfMap'
@@ -70,6 +71,7 @@ export default function WhatIfPage() {
           radiusKm: type.defaultRadiusKm,
           intensity: 1,
           changes: { ...type.changes },
+          description: '',
         },
       ])
       setSelectedInterventionId(id)
@@ -96,6 +98,26 @@ export default function WhatIfPage() {
 
   const noStations = !measurementsLoading && eligibleStations.length === 0
 
+  // L'export usa gli stessi dati mostrati a schermo: si abilita solo a calcolo ML concluso
+  const [exporting, setExporting] = useState(false)
+  const canExport = rows.length > 0 && !simLoading && !exporting
+  const handleExport = async () => {
+    setExporting(true)
+    try {
+      // Scarica le tile della mappa di sfondo prima di generare il file (qualche secondo al massimo)
+      await downloadWhatIfReport({
+        generatedAt: Date.now(),
+        referenceTs,
+        rows,
+        risk,
+        summary,
+        interventions,
+      })
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="max-w-[1500px] mx-auto px-4 sm:px-6 py-5 space-y-5">
       <section className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
@@ -110,7 +132,7 @@ export default function WhatIfPage() {
         </div>
         <div className="flex items-center gap-3 text-xs text-slate-400">
           <span>
-            Dati del {formatSnapshot(referenceTs)} · {eligibleStations.length}/{stations.length} stazioni attive
+            Dati del {formatSnapshot(referenceTs)} - {eligibleStations.length}/{stations.length} stazioni attive
           </span>
           <button
             type="button"
@@ -120,6 +142,20 @@ export default function WhatIfPage() {
           >
             <RefreshCw size={13} className={measurementsLoading ? 'animate-spin' : ''} />
             Aggiorna dati
+          </button>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={!canExport}
+            title={
+              canExport
+                ? 'Scarica un report HTML (stampabile in PDF) con interventi ed effetti'
+                : 'Disponibile a calcolo concluso'
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <FileDown size={13} className={exporting ? 'animate-pulse' : ''} />
+            {exporting ? 'Preparazione…' : 'Esporta report'}
           </button>
         </div>
       </section>

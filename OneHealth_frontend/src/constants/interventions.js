@@ -175,3 +175,9 @@ export const CUSTOM_CHANGE_LIMITS = { min: -0.8, max: 1, step: 0.01 }
 
 // Sotto questo peso gaussiano una stazione è considerata non influenzata
 export const INFLUENCE_THRESHOLD = 0.05
+
+// Spiegazione della formula, condivisa tra pagina e report esportato
+export const EFFECT_FORMULA_TEXT =
+  'Ogni intervento cambia le concentrazioni delle stazioni vicine di: variazione al centro × intensità × peso, ' +
+  'con peso = exp(−d² / 2r²), dove d è la distanza tra stazione e intervento e r il raggio d’azione ' +
+  '(peso 1 al centro, circa 0,6 a distanza r, sotto 0,15 a distanza 2r).'

@@ -178,7 +178,7 @@ export default function HealthKpiPanel() {
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-semibold text-ink">{label}</span>
                     <span className="text-[11px] text-ink-3">
-                      avg {Number(q.avg_score).toFixed(2)} · {q.response_count} risposte
+                      avg {Number(q.avg_score).toFixed(2)} - {q.response_count} risposte
                     </span>
                   </div>
                   <div className="flex h-4 rounded-lg overflow-hidden gap-px">

@@ -12,6 +12,7 @@ import {
 import { POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
 import {
   CUSTOM_CHANGE_LIMITS,
+  EFFECT_FORMULA_TEXT,
   INTERVENTION_CATEGORIES,
   INTERVENTION_TYPES,
   INTERVENTION_TYPES_BY_ID,
@@ -20,6 +21,8 @@ import {
 import { getInterventionChanges } from '../../utils/whatIf'
 
 const ICONS = { Car, Bus, Trees, Flame, HardHat, Construction, SlidersHorizontal }
+
+const DESCRIPTION_MAX_LENGTH = 200
 
 function TypeIcon({ name, ...props }) {
   const Icon = ICONS[name] || SlidersHorizontal
@@ -102,6 +105,32 @@ function InterventionEditor({ intervention, influencedCount, onUpdate }) {
           {influencedCount > 0 ? `${influencedCount} stazioni coinvolte` : 'Nessuna stazione vicina'}
         </span>
       </div>
+
+      <label className="block space-y-1">
+        <span className="flex items-center justify-between text-[11px] text-slate-300">
+          <span className="font-medium">{type?.editable ? 'Descrizione' : 'Note (facoltative)'}</span>
+          <span className="text-[10px] text-slate-500">
+            {(intervention.description || '').length}/{DESCRIPTION_MAX_LENGTH}
+          </span>
+        </span>
+        <textarea
+          rows={2}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          value={intervention.description || ''}
+          onChange={(e) => onUpdate({ description: e.target.value })}
+          placeholder={
+            type?.editable
+              ? 'Es. chiusura di via Taranto per rifacimento fognature, 3 settimane'
+              : 'Es. ZTL nel centro storico nelle ore serali'
+          }
+          className="w-full resize-y rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-emerald-400/60 focus:outline-none"
+        />
+        {type?.editable && !intervention.description?.trim() && (
+          <span className="block text-[10px] leading-relaxed text-amber-300/90">
+            Consigliata: senza descrizione, nel report esportato comparirà solo “Personalizzato”.
+          </span>
+        )}
+      </label>
 
       <Slider
         label="Raggio d’azione"
@@ -235,6 +264,13 @@ export default function InterventionPanel({
             )}
           </div>
         )}
+
+        <details className="group rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2">
+          <summary className="cursor-pointer text-[11px] font-semibold text-slate-300 marker:text-slate-500">
+            Come viene calcolato l’effetto
+          </summary>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">{EFFECT_FORMULA_TEXT}</p>
+        </details>
       </section>
 
       <section className="bg-slate-900 border border-slate-800 rounded-[var(--radius-xl2)] p-4 space-y-3">
@@ -270,14 +306,21 @@ export default function InterventionPanel({
                     <button
                       type="button"
                       onClick={() => onSelectIntervention(iv.id)}
-                      className="flex flex-1 items-center gap-2 text-left cursor-pointer"
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
                     >
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: type?.color }} />
-                      <span className="text-xs text-slate-100">
-                        #{idx + 1} {type?.shortLabel}
+                      <span className="min-w-0">
+                        <span className="block text-xs text-slate-100">
+                          #{idx + 1} {type?.shortLabel}
+                        </span>
+                        {iv.description?.trim() && (
+                          <span className="block truncate text-[10px] text-slate-400" title={iv.description}>
+                            {iv.description}
+                          </span>
+                        )}
                       </span>
-                      <span className="ml-auto text-[10px] text-slate-400">
-                        {iv.radiusKm.toFixed(1)} km · {Math.round(iv.intensity * 100)}%
+                      <span className="ml-auto shrink-0 text-[10px] text-slate-400">
+                        {iv.radiusKm.toFixed(1)} km - {Math.round(iv.intensity * 100)}%
                       </span>
                     </button>
                     <button

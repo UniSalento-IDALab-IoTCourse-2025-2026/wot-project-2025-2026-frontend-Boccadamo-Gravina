@@ -234,7 +234,7 @@ export function buildCitizenGuidance(level, dominantKey, context = {}) {
         : `Concentrazioni elevate di ${pollutantName} rilevate su più postazioni (${elevatedStations.length}/${totalCount} sopra soglia).`,
     tips: [
       'Limitare attività fisica intensa all’aperto per bambini, anziani e soggetti fragili.',
-      'Evitare la permanenza prolungata lungo le arterie ad alto scorrimento nelle ore di punta.',
+      'Evitare la permanenza prolungata lungo le strade principali ad alto scorrimento nelle ore di punta.',
     ],
   }
 }

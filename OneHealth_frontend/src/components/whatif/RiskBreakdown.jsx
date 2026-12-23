@@ -83,7 +83,7 @@ export default function RiskBreakdown({ rows, risk, selectedStationId, onShowNet
             <thead className="text-slate-500">
               <tr>
                 <th className="py-1 text-left font-semibold">Inquinante</th>
-                <th className="py-1 text-right font-semibold">Quota prima</th>
+                <th className="py-1 text-right font-semibold">Quota prima → dopo</th>
                 <th className="py-1 text-right font-semibold">DALY prima → dopo</th>
                 <th className="py-1 text-right font-semibold">Δ</th>
               </tr>
@@ -100,7 +100,7 @@ export default function RiskBreakdown({ rows, risk, selectedStationId, onShowNet
                         {POLLUTANT_META[it.key].label}
                       </span>
                     </td>
-                    <td className="py-1.5 text-right font-semibold">{it.share.toFixed(1)}%</td>
+                    <td className="py-1.5 text-right font-semibold">{it.share.toFixed(1)}% → {afterItem.share.toFixed(1)}%</td>
                     <td className="py-1.5 text-right text-slate-400">
                       {it.daly.toFixed(1)} → {afterItem.daly.toFixed(1)}
                     </td>

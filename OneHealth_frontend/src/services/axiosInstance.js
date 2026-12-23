@@ -1,5 +1,6 @@
 import axios from 'axios'
 import getKeycloak from './keycloak'
+import { emitSessionExpired } from './sessionEvents'
 
 const axiosInstance = axios.create({
   timeout: 10000,
@@ -12,8 +13,10 @@ axiosInstance.interceptors.request.use(async (config) => {
     try {
       await keycloak.updateToken(30)
     } catch {
-      keycloak.login()
-      return Promise.reject(new Error('Token refresh failed'))
+      // Niente redirect immediato: si perderebbe il lavoro nella pagina.
+      // L'avviso "sessione scaduta" lascia scegliere all'utente quando riaccedere.
+      emitSessionExpired()
+      return Promise.reject(new Error('Sessione scaduta: accedi di nuovo'))
     }
     config.headers.Authorization = `Bearer ${keycloak.token}`
   }
@@ -24,9 +27,7 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401 && !error.config?.skipAuthRedirect) {
-      const keycloak = getKeycloak();
-
-      keycloak.login()
+      emitSessionExpired()
     }
     // if (error.response?.status === 403) {
     //   window.location.href = '/access-denied'

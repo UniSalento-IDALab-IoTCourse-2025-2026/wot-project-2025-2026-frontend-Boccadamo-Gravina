@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import Navbar from './Navbar'
 import AdminSidebar from './AdminSidebar'
+import SessionExpiredBanner from '../common/SessionExpiredBanner'
 import { useAuth } from '../../context/AuthContext'
 import { ROUTES } from '../../constants/routes'
 
@@ -45,6 +46,8 @@ export default function AppShell({ children }) {
 
         <main className="flex-1 min-w-0">{children}</main>
       </div>
+
+      <SessionExpiredBanner />
     </div>
   )
 }

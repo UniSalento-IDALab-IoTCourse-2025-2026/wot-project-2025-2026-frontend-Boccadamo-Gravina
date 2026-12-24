@@ -98,6 +98,9 @@ export function normalizeFleetDevice(raw, remoteEwma = null, existingDevice = nu
     sensors_health: raw.sensors_health ?? null,
     sensorsHealthEntries: parsedHealth.entries,
     sensorsHealthOverall: parsedHealth.overall,
+    enabled: raw.enabled !== false,
+    disabled_at: raw.disabled_at ?? null,
+    disabled_reason: raw.disabled_reason ?? null,
     ewma: normalizeEwmaStatus(remoteEwma ?? raw.ewma, existingDevice?.ewma),
   }
 }

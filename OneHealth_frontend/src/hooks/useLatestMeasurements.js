@@ -59,9 +59,15 @@ export function useLatestMeasurements() {
         labelsRes?.data?.labels && typeof labelsRes.data.labels === 'object'
           ? labelsRes.data.labels
           : {}
+      // Smartbox disabilitate dall'admin: escluse da mappe, rischio e What-If.
+      // Solo la vista: il backend continua a ricevere e salvare i loro dati.
+      const disabledIds = new Set(
+        Array.isArray(labelsRes?.data?.disabled) ? labelsRes.data.disabled : []
+      )
 
       const merged = rawMeasurements
         .filter((item) => item && typeof item === 'object' && item.device_id)
+        .filter((item) => !disabledIds.has(item.device_id))
         .map((item) => buildPublicStationViewModel(item, labelsMap))
 
       setStations(merged)

@@ -45,13 +45,15 @@ export function useSensorStatus({ autoFetch = false } = {}) {
     }
   }, [autoFetch, fetchSensors])
 
-  const networkStats = useMemo(
-    () => ({
-      total: devices.length,
-      online: devices.filter((d) => d.status === 'ONLINE').length,
-    }),
-    [devices]
-  )
+  // Le smartbox disabilitate non contano tra i nodi della rete
+  const networkStats = useMemo(() => {
+    const enabled = devices.filter((d) => d.enabled !== false)
+    return {
+      total: enabled.length,
+      online: enabled.filter((d) => d.status === 'ONLINE').length,
+      disabled: devices.length - enabled.length,
+    }
+  }, [devices])
 
   const saveSensorLocation = useCallback(async (deviceId, { lat, lon, station_name }) => {
     setSavingId(deviceId)
@@ -89,6 +91,40 @@ export function useSensorStatus({ autoFetch = false } = {}) {
       return { ok: false, error: msg }
     } finally {
       setSavingId(null)
+    }
+  }, [])
+
+  const [togglingId, setTogglingId] = useState(null)
+
+  const setSensorEnabled = useCallback(async (deviceId, enabled, reason = null) => {
+    setTogglingId(deviceId)
+    try {
+      const { data } = await axiosInstance.put(ENDPOINTS.sensors.enabled(deviceId), {
+        enabled,
+        reason: enabled ? null : reason,
+      })
+
+      setDevices((prev) =>
+        prev.map((d) =>
+          d.device_id === deviceId
+            ? {
+                ...d,
+                enabled: data?.enabled ?? enabled,
+                disabled_at: data?.disabled_at ?? null,
+                disabled_reason: data?.disabled_reason ?? null,
+              }
+            : d
+        )
+      )
+      return { ok: true, data }
+    } catch (err) {
+      const msg =
+        err.response?.data?.detail ||
+        err.message ||
+        'Errore durante il cambio di stato del dispositivo'
+      return { ok: false, error: msg }
+    } finally {
+      setTogglingId(null)
     }
   }, [])
 
@@ -147,8 +183,10 @@ export function useSensorStatus({ autoFetch = false } = {}) {
     error,
     savingId,
     resettingId,
+    togglingId,
     fetchSensors,
     saveSensorLocation,
+    setSensorEnabled,
     resetAnomalyMemory,
   }
 }

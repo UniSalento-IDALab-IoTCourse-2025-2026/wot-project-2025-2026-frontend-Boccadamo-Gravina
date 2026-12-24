@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, MapPin, RefreshCw, RotateCcw, Search } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, MapPin, Power, PowerOff, RefreshCw, RotateCcw, Search } from 'lucide-react'
 import { useSensorStatus } from '../../hooks/useSensorStatus'
 import { useNotification } from '../../context/NotificationContext'
 import SensorKpiGrid from '../../components/admin/sensors/SensorKpiGrid'
@@ -8,6 +8,14 @@ import SensorCoordinatesModal from '../../components/admin/sensors/SensorCoordin
 import ConfirmResetEwmaModal from '../../components/admin/sensors/ConfirmResetEwmaModal'
 import SensorHardwareHealthCell from '../../components/admin/sensors/SensorHardwareHealthCell'
 import EwmaPhaseCell from '../../components/admin/sensors/EwmaPhaseCell'
+import ToggleSensorEnabledModal from '../../components/admin/sensors/ToggleSensorEnabledModal'
+
+function formatDisabledAt(iso) {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
 
 export default function SensorsAdminPage() {
   const { notify } = useNotification()
@@ -17,28 +25,34 @@ export default function SensorsAdminPage() {
     error,
     savingId,
     resettingId,
+    togglingId,
     fetchSensors,
     saveSensorLocation,
+    setSensorEnabled,
     resetAnomalyMemory,
   } = useSensorStatus()
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [coordDevice, setCoordDevice] = useState(null)
   const [resetDevice, setResetDevice] = useState(null)
+  const [toggleDevice, setToggleDevice] = useState(null)
 
   useEffect(() => {
     fetchSensors()
   }, [fetchSensors])
 
-  const stats = useMemo(
-    () => ({
-      total: devices.length,
-      up: devices.filter((d) => d.status === 'ONLINE').length,
-      down: devices.filter((d) => d.status !== 'ONLINE').length,
-      missingCoords: devices.filter((d) => d.lat == null || d.lon == null).length,
-    }),
-    [devices]
-  )
+  // Contatori e filtri UP/DOWN/coordinate riguardano solo le smartbox abilitate;
+  // le disabilitate si vedono solo con il filtro dedicato.
+  const stats = useMemo(() => {
+    const enabled = devices.filter((d) => d.enabled !== false)
+    return {
+      total: enabled.length,
+      up: enabled.filter((d) => d.status === 'ONLINE').length,
+      down: enabled.filter((d) => d.status !== 'ONLINE').length,
+      missingCoords: enabled.filter((d) => d.lat == null || d.lon == null).length,
+      disabled: devices.length - enabled.length,
+    }
+  }, [devices])
   const filteredDevices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     return devices.filter((dev) => {
@@ -47,12 +61,32 @@ export default function SensorsAdminPage() {
         dev.device_id.toLowerCase().includes(q) ||
         (dev.station_name || '').toLowerCase().includes(q)
       if (!matchesText) return false
+      const isEnabled = dev.enabled !== false
+      if (statusFilter === 'DISABLED') return !isEnabled
+      if (!isEnabled) return false
       if (statusFilter === 'UP') return dev.status === 'ONLINE'
       if (statusFilter === 'DOWN') return dev.status !== 'ONLINE'
       if (statusFilter === 'NO_COORDS') return dev.lat == null || dev.lon == null
       return true
     })
   }, [devices, searchQuery, statusFilter])
+
+  async function handleToggleEnabled(reason) {
+    if (!toggleDevice) return
+    const nextEnabled = toggleDevice.enabled === false
+    const res = await setSensorEnabled(toggleDevice.device_id, nextEnabled, reason)
+    if (res.ok) {
+      notify(
+        nextEnabled
+          ? `${toggleDevice.device_id} riabilitata.`
+          : `${toggleDevice.device_id} disabilitata: non compare più su mappe, rischio e What-If.`,
+        'success'
+      )
+      setToggleDevice(null)
+    } else {
+      notify(res.error, 'error')
+    }
+  }
 
   async function handleSaveCoords({ station_name, lat, lon }) {
     if (!coordDevice) return
@@ -134,10 +168,11 @@ export default function SensorsAdminPage() {
 
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: 'ALL', label: 'Tutti' },
+            { id: 'ALL', label: 'Tutti gli attivi' },
             { id: 'UP', label: 'Solo UP' },
             { id: 'DOWN', label: 'Solo DOWN' },
             { id: 'NO_COORDS', label: 'Senza coordinate' },
+            { id: 'DISABLED', label: `Disabilitati (${stats.disabled})` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -184,11 +219,27 @@ export default function SensorsAdminPage() {
               ) : (
                 filteredDevices.map((dev) => {
                   const hasCoords = dev.lat != null && dev.lon != null
+                  const isDisabled = dev.enabled === false
 
                   return (
-                    <tr key={dev.device_id} className="hover:bg-bg-soft/60 transition-colors">
+                    <tr
+                      key={dev.device_id}
+                      className={`hover:bg-bg-soft/60 transition-colors ${isDisabled ? 'bg-bg-soft/40' : ''}`}
+                    >
                       <td className="py-3.5 px-4 align-top">
                         <div className="font-bold text-ink text-xs sm:text-sm">{dev.device_id}</div>
+                        {isDisabled && (
+                          <div className="mt-1 space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-line-2 text-ink-2">
+                              <PowerOff size={11} />
+                              Disabilitata
+                              {formatDisabledAt(dev.disabled_at) ? ` dal ${formatDisabledAt(dev.disabled_at)}` : ''}
+                            </span>
+                            {dev.disabled_reason && (
+                              <p className="text-[11px] text-ink-3 max-w-[220px]">{dev.disabled_reason}</p>
+                            )}
+                          </div>
+                        )}
                         <div className="text-xs text-ink-2">{dev.station_name}</div>
                         <div className="text-[11px] text-ink-3 mt-0.5">
                           {dev.firmware_version ? `FW ${dev.firmware_version} - ` : ''}
@@ -262,6 +313,20 @@ export default function SensorsAdminPage() {
                             <RotateCcw size={13} className="shrink-0"/>
                             <span>Reset EWMA</span>
                           </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setToggleDevice(dev)}
+                            disabled={togglingId === dev.device_id}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors disabled:opacity-50 cursor-pointer ${
+                              isDisabled
+                                ? 'bg-accent-soft text-secondary border-line hover:bg-primary hover:text-surface'
+                                : 'bg-bg-soft text-ink-2 border-line hover:text-ink'
+                            }`}
+                          >
+                            {isDisabled ? <Power size={13} className="shrink-0" /> : <PowerOff size={13} className="shrink-0" />}
+                            <span>{isDisabled ? 'Riabilita' : 'Disabilita'}</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -278,6 +343,15 @@ export default function SensorsAdminPage() {
           device={coordDevice}
           onClose={() => setCoordDevice(null)}
           onSave={handleSaveCoords}
+        />
+      )}
+
+      {toggleDevice && (
+        <ToggleSensorEnabledModal
+          device={toggleDevice}
+          busy={togglingId === toggleDevice.device_id}
+          onClose={() => setToggleDevice(null)}
+          onConfirm={handleToggleEnabled}
         />
       )}
 

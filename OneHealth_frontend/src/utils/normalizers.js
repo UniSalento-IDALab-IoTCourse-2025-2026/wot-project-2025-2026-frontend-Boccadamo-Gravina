@@ -42,6 +42,8 @@ function normalizeEwmaStatus(remoteEwma, existingEwma = null) {
   if (!remoteEwma) {
     return {
       phase: 'WARMUP',
+      active_metrics: [],
+      warmup_metrics: [],
       samples_seen: 0,
       warmup_target: warmupTarget,
       last_reset_at: existingEwma?.last_reset_at ?? null,
@@ -51,8 +53,18 @@ function normalizeEwmaStatus(remoteEwma, existingEwma = null) {
   }
 
   const samplesSeen = remoteEwma.samples_seen ?? 0
+  const metrics = remoteEwma.metrics || {}
+  // Le liste arrivano dal backend; se mancano (versione precedente) si ricavano dalle metriche
+  const activeMetrics = Array.isArray(remoteEwma.active_metrics)
+    ? remoteEwma.active_metrics
+    : Object.keys(metrics).filter((k) => !metrics[k]?.is_warmup)
+  const warmupMetrics = Array.isArray(remoteEwma.warmup_metrics)
+    ? remoteEwma.warmup_metrics
+    : Object.keys(metrics).filter((k) => metrics[k]?.is_warmup)
   return {
     phase: remoteEwma.phase || 'WARMUP',
+    active_metrics: activeMetrics,
+    warmup_metrics: warmupMetrics,
     samples_seen: samplesSeen,
     warmup_target: warmupTarget,
     last_reset_at:
@@ -60,7 +72,7 @@ function normalizeEwmaStatus(remoteEwma, existingEwma = null) {
         ? existingEwma?.last_reset_at || 'Resettata'
         : existingEwma?.last_reset_at || null,
     active_anomalies_count: existingEwma?.active_anomalies_count ?? 0,
-    metrics: remoteEwma.metrics || {},
+    metrics,
   }
 }
 

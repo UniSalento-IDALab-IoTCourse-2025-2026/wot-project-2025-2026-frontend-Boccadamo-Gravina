@@ -7,6 +7,7 @@ import SensorStatusBadge from '../../components/admin/sensors/SensorStatusBadge'
 import SensorCoordinatesModal from '../../components/admin/sensors/SensorCoordinatesModal'
 import ConfirmResetEwmaModal from '../../components/admin/sensors/ConfirmResetEwmaModal'
 import SensorHardwareHealthCell from '../../components/admin/sensors/SensorHardwareHealthCell'
+import EwmaPhaseCell from '../../components/admin/sensors/EwmaPhaseCell'
 
 export default function SensorsAdminPage() {
   const { notify } = useNotification()
@@ -183,7 +184,6 @@ export default function SensorsAdminPage() {
               ) : (
                 filteredDevices.map((dev) => {
                   const hasCoords = dev.lat != null && dev.lon != null
-                  const isWarmup = dev.ewma?.phase === 'WARMUP'
 
                   return (
                     <tr key={dev.device_id} className="hover:bg-bg-soft/60 transition-colors">
@@ -238,15 +238,7 @@ export default function SensorsAdminPage() {
                       </td>
 
                       <td className="py-3.5 px-4 align-top">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                            isWarmup ? 'bg-warning-soft/40 text-ink' : 'bg-accent-soft text-secondary'
-                          }`}
-                        >
-                          {isWarmup
-                            ? `Warm-up (${dev.ewma?.samples_seen ?? 0}/${dev.ewma?.warmup_target ?? 15})`
-                            : `Attiva (${dev.ewma?.samples_seen ?? 0} campioni)`}
-                        </span>
+                        <EwmaPhaseCell ewma={dev.ewma} />
                       </td>
 
                       <td className="py-3.5 px-4 align-top text-right">

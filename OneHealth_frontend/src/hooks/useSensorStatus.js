@@ -104,6 +104,8 @@ export function useSensorStatus({ autoFetch = false } = {}) {
                 ...d,
                 ewma: {
                   phase: 'WARMUP',
+                  active_metrics: [],
+                  warmup_metrics: [],
                   samples_seen: 0,
                   warmup_target: d.ewma?.warmup_target ?? 15,
                   last_reset_at: new Date().toLocaleTimeString('it-IT', {

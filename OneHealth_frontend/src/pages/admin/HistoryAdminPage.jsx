@@ -12,6 +12,7 @@ import {
 } from 'recharts'
 import axiosInstance from '../../services/axiosInstance'
 import { ENDPOINTS } from '../../constants/endpoints'
+import { POLLUTANT_META } from '../../constants/pollutants'
 
 const MEASUREMENT_WINDOWS = [
   { key: '24',  label: 'Ultime 24h',      hours: 24  },
@@ -26,12 +27,13 @@ const SYMPTOM_WINDOWS = [
   { key: '30d', label: 'Ultimi 30 giorni', days: 30 },
 ]
 
+// Etichette e unità prese da POLLUTANT_META (ozono in ppb)
 const POLLUTANTS = [
-  { key: 'no2',  label: 'NO₂',   color: '#f59e0b', unit: 'µg/m³' },
-  { key: 'pm25', label: 'PM2.5', color: '#ef4444', unit: 'µg/m³' },
-  { key: 'o3',   label: 'O₃',    color: '#3b82f6', unit: 'µg/m³' },
-  { key: 'pah',  label: 'PAH',   color: '#8b5cf6', unit: 'ng/m³' },
-]
+  { key: 'no2',  color: '#f59e0b' },
+  { key: 'pm25', color: '#ef4444' },
+  { key: 'o3',   color: '#3b82f6' },
+  { key: 'pah',  color: '#8b5cf6' },
+].map((p) => ({ ...p, label: POLLUTANT_META[p.key].label, unit: POLLUTANT_META[p.key].unit }))
 
 const SYMPTOMS = [
   { key: 'dry_cough', label: 'Tosse secca',  color: '#f59e0b' },

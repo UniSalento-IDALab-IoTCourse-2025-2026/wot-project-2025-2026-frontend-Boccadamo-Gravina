@@ -1,4 +1,4 @@
-import { POLLUTANTS } from '../constants/pollutants'
+import { POLLUTANTS, RISK_POLLUTANTS } from '../constants/pollutants'
 import { INFLUENCE_THRESHOLD, INTERVENTION_TYPES_BY_ID } from '../constants/interventions'
 import { getMeasurementCoords, getMeasurementPollutants, parseValidPollutant } from './measurementRules'
 
@@ -53,8 +53,9 @@ export function computeFactorsAt(coords, interventions) {
 
 /**
  * Per ogni stazione (con coordinate valide, misura recente e almeno un inquinante valido)
- * calcola i valori prima e dopo gli interventi. `riskEligible` = tutti e 4 gli inquinanti
- * validi, requisito per entrare nel calcolo ML del rischio.
+ * calcola i valori prima e dopo gli interventi (anche per il PAH, che ha la sua mappa).
+ * `riskEligible` = validi tutti gli inquinanti di RISK_POLLUTANTS, requisito per entrare
+ * nel calcolo ML del rischio; `missingRiskPollutants` dice quali mancano.
  */
 export function buildScenarioRows(stations, interventions) {
   return stations.map((st) => {
@@ -72,6 +73,7 @@ export function buildScenarioRows(stations, interventions) {
 
     const maxWeight = influences.reduce((m, i) => Math.max(m, i.weight), 0)
     const missingPollutants = POLLUTANTS.filter((key) => baseline[key] == null)
+    const missingRiskPollutants = RISK_POLLUTANTS.filter((key) => baseline[key] == null)
 
     return {
       device_id: st.device_id,
@@ -83,7 +85,8 @@ export function buildScenarioRows(stations, interventions) {
       influences,
       isInfluenced: maxWeight >= INFLUENCE_THRESHOLD,
       missingPollutants,
-      riskEligible: missingPollutants.length === 0,
+      missingRiskPollutants,
+      riskEligible: missingRiskPollutants.length === 0,
     }
   })
 }
@@ -93,10 +96,10 @@ export function buildScenarioRows(stations, interventions) {
  * ({ totalDaly, dalys }). Con più voci somma i DALY, così si ottiene la composizione della rete.
  */
 export function buildDalyBreakdown(entries) {
-  const totals = Object.fromEntries(POLLUTANTS.map((k) => [k, 0]))
+  const totals = Object.fromEntries(RISK_POLLUTANTS.map((k) => [k, 0]))
   let total = 0
   for (const e of entries) {
-    for (const key of POLLUTANTS) {
+    for (const key of RISK_POLLUTANTS) {
       const v = Number(e?.dalys?.[key])
       if (Number.isFinite(v)) {
         totals[key] += v
@@ -106,7 +109,7 @@ export function buildDalyBreakdown(entries) {
   }
   return {
     total,
-    items: POLLUTANTS.map((key) => ({
+    items: RISK_POLLUTANTS.map((key) => ({
       key,
       daly: totals[key],
       share: total > 0 ? (totals[key] / total) * 100 : 0,

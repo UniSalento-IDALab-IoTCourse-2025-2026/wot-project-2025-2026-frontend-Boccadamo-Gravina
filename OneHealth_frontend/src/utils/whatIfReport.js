@@ -1,5 +1,5 @@
-import { POLLUTANT_META, POLLUTANTS } from '../constants/pollutants'
-import { EFFECT_FORMULA_TEXT, INFLUENCE_THRESHOLD, INTERVENTION_TYPES_BY_ID } from '../constants/interventions'
+import { NOT_USED_FOR_RISK_NOTE, POLLUTANT_META, POLLUTANTS, RISK_POLLUTANTS } from '../constants/pollutants'
+import { EFFECT_FORMULA_TEXT, INTERVENTION_TYPES_BY_ID } from '../constants/interventions'
 import { classifyRiskScore, getStationDisplayName } from './airQualityScale'
 import { buildDalyBreakdown, distanceKm, formatPct, getInterventionChanges, percentChange } from './whatIf'
 
@@ -261,7 +261,7 @@ function buildSummary(summary) {
       fmt(summary.meanScoreAfter),
       scoreDelta == null ? '–' : `${scoreDelta > 0 ? '+' : ''}${scoreDelta.toFixed(1)} punti`,
       deltaClass(scoreDelta),
-      `Su ${summary.stationsRiskEligible} stazioni con tutti i sensori`
+      `Su ${summary.stationsRiskEligible} stazioni con PM2.5, NO₂ e O₃ validi`
     )}
     ${kpiCard(
       'DALY stimati (somma stazioni)',
@@ -287,9 +287,6 @@ function buildInterventions(interventions, rows) {
       const changes = getInterventionChanges(iv)
       for (const src of type?.sources || []) sources.set(src.url, src.label)
 
-      const involved = rows.filter((r) =>
-        r.influences.some((inf) => inf.id === iv.id && inf.weight >= INFLUENCE_THRESHOLD)
-      )
       const nearest = rows
         .map((r) => ({ r, d: distanceKm(r.coords.lat, r.coords.lon, iv.lat, iv.lon) }))
         .sort((a, b) => a.d - b.d)[0]
@@ -372,7 +369,7 @@ function buildRiskBreakdown(rows, risk) {
   const after = buildDalyBreakdown(entries.map((e) => e.scenario))
 
   return `${stackedBar('Prima', before)}${stackedBar('Dopo', after)}
-  <div class="legend">${POLLUTANTS.map(
+  <div class="legend">${RISK_POLLUTANTS.map(
     (k) => `<span><span class="dot" style="background:${POLLUTANT_COLORS[k]}"></span>${esc(POLLUTANT_META[k].label)}</span>`
   ).join('')}</div>
   <table>
@@ -411,7 +408,7 @@ function buildStations(rows, risk) {
         const notes = [
           !r.isInfluenced ? 'fuori area' : null,
           !r.riskEligible
-            ? `sensori incompleti (mancano ${r.missingPollutants.map((k) => POLLUTANT_META[k].label).join(', ')})`
+            ? `sensori incompleti (mancano ${r.missingRiskPollutants.map((k) => POLLUTANT_META[k].label).join(', ')})`
             : null,
         ].filter(Boolean)
 
@@ -526,6 +523,7 @@ export function buildWhatIfReportHtml({ generatedAt, referenceTs, rows, risk, su
   ${buildPollutantMeans(summary)}
 
   <h2>Da cosa dipende il rischio (intera rete)</h2>
+  <p class="hint">${esc(POLLUTANT_META.pah.label)}: ${esc(NOT_USED_FOR_RISK_NOTE)}</p>
   ${buildRiskBreakdown(rows, risk)}
 
   <h2>Dettaglio per stazione</h2>

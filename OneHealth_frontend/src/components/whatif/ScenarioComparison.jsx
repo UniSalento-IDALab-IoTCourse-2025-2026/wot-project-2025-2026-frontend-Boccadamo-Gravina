@@ -81,7 +81,7 @@ export default function ScenarioComparison({
           after={fmt(summary.meanScoreAfter)}
           delta={scoreDelta == null ? '--' : `${scoreDelta > 0 ? '+' : ''}${scoreDelta.toFixed(1)} punti`}
           deltaClass={pctClass(scoreDelta)}
-          hint={`Su ${summary.stationsRiskEligible} stazioni con tutti i sensori`}
+          hint={`Su ${summary.stationsRiskEligible} stazioni con PM2.5, NO₂ e O₃ validi`}
         />
         <KpiCard
           label="DALY stimati (somma stazioni)"
@@ -180,7 +180,7 @@ export default function ScenarioComparison({
                     {!r.riskEligible && (
                       <span
                         className="ml-1.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300"
-                        title={`Mancano: ${r.missingPollutants.map((k) => POLLUTANT_META[k].label).join(', ')}`}
+                        title={`Mancano per il rischio: ${r.missingRiskPollutants.map((k) => POLLUTANT_META[k].label).join(', ')}`}
                       >
                         sensori incompleti
                       </span>

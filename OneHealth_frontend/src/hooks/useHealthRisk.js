@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import axiosInstance from '../services/axiosInstance'
 import { ENDPOINTS } from '../constants/endpoints'
+import { RISK_POLLUTANTS } from '../constants/pollutants'
 import {
   getEligibleStations,
   getMeasurementPollutants,
@@ -34,14 +35,15 @@ export function useHealthRisk(stations, enabled = true, dalyCap = DEFAULT_DALY_C
 
     try {
       const payload = {
+        // Solo gli inquinanti di RISK_POLLUTANTS (O₃ in ppb, come nel training): il PAH
+        // non viene inviato, quindi il servizio ML non calcola DALY per lui
         items: eligibleStations.map((st) => {
           const pollutants = getMeasurementPollutants(st)
           return {
             station_id: st.device_id,
-            pm25: parseValidPollutant(pollutants?.pm25),
-            no2: parseValidPollutant(pollutants?.no2),
-            o3: parseValidPollutant(pollutants?.o3),
-            pah: parseValidPollutant(pollutants?.pah),
+            ...Object.fromEntries(
+              RISK_POLLUTANTS.map((key) => [key, parseValidPollutant(pollutants?.[key])])
+            ),
           }
         }),
       }

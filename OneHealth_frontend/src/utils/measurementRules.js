@@ -1,4 +1,4 @@
-import { POLLUTANTS } from '../constants/pollutants'
+import { POLLUTANTS, RISK_POLLUTANTS } from '../constants/pollutants'
 import { normalizeCoords } from './normalizers'
 
 export const MEASUREMENTS_EXPIRING_MS = 3 * 60 * 60 * 1000 // 3 ore di differenza dall'ultima misurazione prima di risultare obsoleta
@@ -74,7 +74,8 @@ export function isStationEligibleForPollutant(
   return parseValidPollutant(pollutants?.[pollutantKey]) !== null
 }
 
-// true se hasValidGeoAndFreshness e tutti i pollutants sono validi
+// true se hasValidGeoAndFreshness e tutti gli inquinanti usati per il rischio sono validi
+// (il PAH è misurato ma non serve per l'Health Risk: una stazione senza PAH resta idonea)
 export function isStationEligible(
   station,
   referenceTs,
@@ -85,7 +86,7 @@ export function isStationEligible(
   }
 
   const pollutants = getMeasurementPollutants(station)
-  return POLLUTANTS.every(
+  return RISK_POLLUTANTS.every(
     (key) => parseValidPollutant(pollutants?.[key]) !== null
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import { POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
+import { NOT_USED_FOR_RISK_NOTE, POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
 import { classifyRatio, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
 import {
   getMeasurementPollutants,
@@ -121,6 +121,11 @@ export default function LecceAirQualityMap({
           <div className="px-4 py-2 font-semibold text-ink">
             Rapporto concentrazione misurata / soglia di riferimento: (rif. {activeMeta.label}: {activeMeta.whoLimit} {activeMeta.unit})
           </div>
+          {!activeMeta.usedForRisk && (
+            <p className="px-4 pb-2 text-[11px] text-ink-3">
+              {activeMeta.label}: {NOT_USED_FOR_RISK_NOTE}
+            </p>
+          )}
 
           <div className="px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             {LEGEND_ITEMS.map((item) => (

@@ -97,7 +97,7 @@ export default function WhatIfMap({
   )
 
   // Una stazione entra nell'IDW se ha il dato della metrica scelta: per il rischio servono
-  // tutti i sensori, per un inquinante basta quel sensore
+  // tutti i sensori di RISK_POLLUTANTS, per un inquinante basta quel sensore
   const isStationEligibleFn = useCallback(
     (station) => {
       const row = rowsById.get(station.device_id)
@@ -143,7 +143,7 @@ export default function WhatIfMap({
         ? 'Coinvolta dagli interventi'
         : '<em>Fuori dall’area degli interventi</em>'
 
-      const missing = row?.missingPollutants?.map((k) => POLLUTANT_META[k].label).join(', ')
+      const missing = row?.missingRiskPollutants?.map((k) => POLLUTANT_META[k].label).join(', ')
       let body
       if (metric === 'risk' && row && !row.riskEligible) {
         body = `<em>Esclusa dal rischio: sensori mancanti (${missing})</em>`

@@ -1,5 +1,5 @@
 import { BrainCircuit, Clock, Droplets, Gauge, MapPin, Thermometer } from 'lucide-react'
-import { POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
+import { NOT_USED_FOR_RISK_NOTE, POLLUTANT_META, POLLUTANTS } from '../../constants/pollutants'
 import { classifyRatio, classifyRiskScore, getPollutantRatio, getStationDisplayName } from '../../utils/airQualityScale'
 import {
   getMeasurementCoords,
@@ -214,6 +214,11 @@ export default function StationDetailCard({
                 </span>
                 <span className="text-[10px] text-ink-3">rif. {meta.whoLimit}</span>
               </div>
+              {!meta.usedForRisk && (
+                <span className="text-[10px] text-ink-3" title={NOT_USED_FOR_RISK_NOTE}>
+                  Non usato per il rischio
+                </span>
+              )}
             </div>
           )
         })}

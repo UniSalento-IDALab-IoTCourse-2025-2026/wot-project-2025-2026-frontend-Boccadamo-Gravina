@@ -3,7 +3,6 @@ import axiosInstance from '../services/axiosInstance'
 import { ENDPOINTS } from '../constants/endpoints'
 import { resolveStationName } from '../utils/stationIdentity'
 import { normalizeCoords } from '../utils/normalizers'
-
 function extractMeasurementsList(data) {
   return Array.isArray(data) ? data : []
 }
@@ -24,7 +23,7 @@ function buildPublicStationViewModel(item, labelsMap = {}) {
       pollutants: {
         no2: item?.no2 ?? null,
         pm25: item?.pm25 ?? null,
-        o3: item?.o3 ?? null,
+        o3: item?.o3 ?? null, // già in ppb
         pah: item?.pah ?? null,
       },
       environment: {

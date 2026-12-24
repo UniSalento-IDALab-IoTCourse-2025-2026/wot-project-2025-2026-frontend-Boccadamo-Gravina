@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import axiosInstance from '../services/axiosInstance'
 import { ENDPOINTS } from '../constants/endpoints'
+import { RISK_POLLUTANTS } from '../constants/pollutants'
 import { normalizeDalyToScore } from './useHealthRisk'
 import { buildScenarioRows } from '../utils/whatIf'
 
@@ -34,7 +35,7 @@ export function useWhatIfSimulation(stations, interventions) {
   // finché non coincide con `rows` la simulazione è in corso (e si mostra il risultato precedente)
   const [result, setResult] = useState({ forRows: null, risk: {}, error: null })
 
-  // Al modello ML vanno solo le stazioni con tutti e 4 gli inquinanti (stessa regola della Home)
+  // Al modello ML vanno solo le stazioni con tutti gli inquinanti di rischio (stessa regola della Home)
   const riskRows = useMemo(() => rows.filter((r) => r.riskEligible), [rows])
 
   useEffect(() => {
@@ -42,11 +43,14 @@ export function useWhatIfSimulation(stations, interventions) {
 
     const controller = new AbortController()
 
+    // Solo gli inquinanti usati per il rischio: il PAH resta fuori dall'inferenza
+    const pickRisk = (values) => Object.fromEntries(RISK_POLLUTANTS.map((k) => [k, values[k]]))
+
     const timer = setTimeout(async () => {
       const items = []
       for (const r of riskRows) {
-        items.push({ station_id: `${r.device_id}${BASE_SUFFIX}`, ...r.baseline })
-        items.push({ station_id: `${r.device_id}${SIM_SUFFIX}`, ...r.scenario })
+        items.push({ station_id: `${r.device_id}${BASE_SUFFIX}`, ...pickRisk(r.baseline) })
+        items.push({ station_id: `${r.device_id}${SIM_SUFFIX}`, ...pickRisk(r.scenario) })
       }
 
       try {

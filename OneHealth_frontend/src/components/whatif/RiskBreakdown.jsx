@@ -66,7 +66,7 @@ export default function RiskBreakdown({ rows, risk, selectedStationId, onShowNet
       {selectedRow && !selectedRow.riskEligible && (
         <p className="rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
           {getStationDisplayName(selectedRow.station)} non entra nel calcolo del rischio: mancano{' '}
-          {selectedRow.missingPollutants.map((k) => POLLUTANT_META[k].label).join(', ')}. Qui sotto la rete intera.
+          {selectedRow.missingRiskPollutants.map((k) => POLLUTANT_META[k].label).join(', ')}. Qui sotto la rete intera.
         </p>
       )}
 
@@ -124,7 +124,8 @@ export default function RiskBreakdown({ rows, risk, selectedStationId, onShowNet
           <p className="text-[10px] leading-relaxed text-slate-500">
             Il modello stima i DALY (anni di vita persi o vissuti con malattia) separatamente per ogni inquinante e li
             somma; lo score è quella somma rapportata a {DEFAULT_DALY_CAP} DALY (= 100). Un inquinante che cambia molto
-            in concentrazione può pesare poco sullo score se la sua quota di DALY è piccola.
+            in concentrazione può pesare poco sullo score se la sua quota di DALY è piccola. Il PAH è misurato e
+            simulato ma non entra nel rischio: il modello disponibile non è addestrato su questo inquinante.
           </p>
         </>
       )}

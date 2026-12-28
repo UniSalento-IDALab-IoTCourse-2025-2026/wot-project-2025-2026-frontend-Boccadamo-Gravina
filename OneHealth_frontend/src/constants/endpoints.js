@@ -36,6 +36,9 @@ export const ENDPOINTS = {
   },
   notifications: {
     list: `${NOTIFICATION_SERVICE_BASE}/notifications`,
+    markAsRead: (id) => `${NOTIFICATION_SERVICE_BASE}/notifications/${id}/read`,
+    markAllAsRead: `${NOTIFICATION_SERVICE_BASE}/notifications/read-all`,
+    unreadCount: `${NOTIFICATION_SERVICE_BASE}/notifications/unread-count`,
     health: `${NOTIFICATION_SERVICE_BASE}/health`,
   },
   mqtt: {

@@ -14,7 +14,7 @@ const QuestionnairePage = lazy(() => import('./pages/citizen/QuestionnairePage')
 const WhatIfPage = lazy(() => import('./pages/WhatIfPage'))
 const SensorsAdminPage = lazy(() => import('./pages/admin/SensorsAdminPage'))
 const ServicesAdminPage = lazy(() => import('./pages/admin/ServicesAdminPage'))
-// const NotificationsAdminPage = lazy(() => import('./pages/admin/NotificationsAdminPage'))
+const NotificationsAdminPage = lazy(() => import('./pages/admin/NotificationsAdminPage'))
 const HistoryAdminPage = lazy(() => import('./pages/admin/HistoryAdminPage'))
 
 export default function App() {
@@ -37,7 +37,7 @@ export default function App() {
             <Route path={ROUTES.admin.sensors} element={<SensorsAdminPage />} />            
             <Route path={ROUTES.admin.services} element={<ServicesAdminPage />} />
             <Route path={ROUTES.whatIf} element={<WhatIfPage />} />
-            {/* <Route path={ROUTES.admin.notifications} element={<NotificationsAdminPage />} /> */}
+            <Route path={ROUTES.admin.notifications} element={<NotificationsAdminPage />} />
             <Route path={ROUTES.admin.history} element={<HistoryAdminPage />} />
           </Route>
 

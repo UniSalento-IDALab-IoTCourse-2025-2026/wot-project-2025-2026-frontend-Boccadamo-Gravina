@@ -3,7 +3,7 @@ import { Bell, CheckCheck, RefreshCw } from 'lucide-react'
 import { useNotifications } from '../../hooks/useNotifications'
 
 const SEVERITY_STYLES = {
-  high: 'bg-danger-soft border-danger/30 text-danger',
+  high: 'bg-danger border-danger text-white',
   medium: 'bg-warning-soft border-warning/40 text-ink',
 }
 
